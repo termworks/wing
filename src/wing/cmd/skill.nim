@@ -34,11 +34,9 @@ On the wing server (where skills are edited):
   push NAME DIR               upload a skill folder (SKILL.md and what it points at)
   push --all DIR              upload every skill folder under DIR
 
-Pulled skills live in """ & serverSkillsRoot() & """
-and are linked into """ & skillTargets().mapIt(it.replace(getHomeDir(),
-      "~/")).join(", ") & """
-(WING_SKILL_TARGETS, colon-separated, replaces that list).
-"""
+Pulled skills live in """ & serverSkillsRoot() & "\nand are linked into " &
+      skillTargets().mapIt(it.replace(getHomeDir(), "~/")).join(", ") &
+      "\n(WING_SKILL_TARGETS, colon-separated, replaces that list).\n"
 
 proc report(linked: tuple[linked, removed: int; skipped: seq[string]]) =
   if linked.linked > 0 or linked.removed > 0:
