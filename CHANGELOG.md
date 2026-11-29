@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.10.1] - 2026-11-29
+
+### <!-- 0 -->⛰️  Features
+
+- Muse and antigravity as agent targets
+
+### <!-- 1 -->🐛 Bug Fixes
+
+- Missing line breaks in the help
+
 ## [0.10.0] - 2026-11-28
 
 ### <!-- 0 -->⛰️  Features
