@@ -60,9 +60,9 @@ proc thisMachine*(): string =
 # The coding tools wing writes agents and rules for: where each keeps its files, and the
 # programs that mean it is installed.
 const ToolHomes* = [("claude", ".claude"), ("opencode", ".config/opencode"),
-    ("gemini", ".gemini"), ("codex", ".codex")]
+    ("gemini", ".gemini"), ("codex", ".codex"), ("muse", ".config/muse")]
 const ToolPrograms = [("claude", "claude"), ("opencode", "opencode opencode2"),
-    ("gemini", "gemini"), ("codex", "codex")]
+    ("gemini", "gemini agy antigravity"), ("codex", "codex"), ("muse", "muse")]
 
 proc toolHome*(target: string): string =
   for (key, dir) in ToolHomes:
