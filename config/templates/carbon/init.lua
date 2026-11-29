@@ -1,4 +1,4 @@
-local wing = require("wing")
+local work = require("work")
 
 -- This template is a logical unit, not just a pile of files. What it generates assumes the flake's
 -- dev shell: `.env.lua` brings it up and `.make.lua` runs the toolchain it provides.
@@ -8,14 +8,14 @@ local wing = require("wing")
 -- without nix the generated project has no way to get a toolchain at all. Saying so at generation
 -- time is the whole value of this hook.
 
-wing.on.check(function(ctx)
-  if wing.sys.has("nix") then
+work.on.check(function(ctx)
+  if work.sys.has("nix") then
     return
   end
-  wing.warn("nix is not installed, so the flake dev shell and .env.lua will not work here")
+  work.warn("nix is not installed, so the flake dev shell and .env.lua will not work here")
 
-  if not wing.sys.has("carbon") then
-    wing.warn("  and carbon is not on $PATH either, so `make build` has nothing to build with")
-    wing.warn("  carbon ships as a prebuilt nightly tarball; the flake is what unpacks one")
+  if not work.sys.has("carbon") then
+    work.warn("  and carbon is not on $PATH either, so `make build` has nothing to build with")
+    work.warn("  carbon ships as a prebuilt nightly tarball; the flake is what unpacks one")
   end
 end)

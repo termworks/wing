@@ -1,8 +1,8 @@
-local wing = require("wing")
+local work = require("work")
 
 -- Odin is its own compiler and build system, the way Zig and V are, so there is no build-system
 -- flavour to choose.
-wing.template("odin", {
+work.template("odin", {
   description = "Odin CLI app with .make.lua, flake.nix, tests, and release hooks",
   language = "odin",
   framework = "cli",

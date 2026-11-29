@@ -1,6 +1,6 @@
 import std/[os, osproc]
 
-const Binary* = "/tmp/wing-nim-test-wing"
+const Binary* = "/tmp/work-nim-test-work"
 
 proc run*(command: string): tuple[output: string, code: int] =
   let output = execCmdEx(command)
@@ -12,18 +12,18 @@ proc checked*(command: string): string =
   res.output
 
 proc compileBinary*() =
-  discard checked("nim c --out:" & quoteShell(Binary) & " src/wing.nim")
+  discard checked("nim c --out:" & quoteShell(Binary) & " src/work.nim")
 
 proc freshEnv*(name: string): string =
-  let dataHome = "/tmp/wing-" & name & "-data"
-  let home = "/tmp/wing-" & name & "-home"
+  let dataHome = "/tmp/work-" & name & "-data"
+  let home = "/tmp/work-" & name & "-home"
   removeDir(dataHome)
   removeDir(home)
   createDir(dataHome)
   createDir(home)
   "XDG_DATA_HOME=" & quoteShell(dataHome) & " HOME=" & quoteShell(home) & " "
 
-proc wing*(envPrefix: string): string =
+proc work*(envPrefix: string): string =
   envPrefix & quoteShell(Binary) & " "
 
 proc resetDir*(path: string) =

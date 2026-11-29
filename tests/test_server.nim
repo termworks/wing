@@ -1,17 +1,17 @@
 import std/[base64, json, os, sequtils, strutils]
 
-import ../src/wing/server
-import ../src/wing/types
+import ../src/work/server
+import ../src/work/types
 import test_support
 
-# What is sent to a wing server, and what the CLI does when there is none to send it to. The
-# server itself is tested beside it (services/wing in the nixos repository).
+# What is sent to a work server, and what the CLI does when there is none to send it to. The
+# server itself is tested beside it (services/work in the nixos repository).
 
-let scratch = "/tmp/wing-server-test"
+let scratch = "/tmp/work-server-test"
 resetDir(scratch)
 putEnv("XDG_DATA_HOME", scratch / "data")
-putEnv("WING_SERVER", "")
-putEnv("WING_TOKEN", "")
+putEnv("WORK_SERVER", "")
+putEnv("WORK_TOKEN", "")
 
 block payload:
   let project = Project(name: "thing", namespace: "default", path: scratch, language: "nim",
@@ -63,13 +63,13 @@ block notLoggedIn:
   doAssert raised
 
 block environmentWins:
-  putEnv("WING_SERVER", "https://wing.example/")
-  putEnv("WING_TOKEN", "t")
+  putEnv("WORK_SERVER", "https://work.example/")
+  putEnv("WORK_TOKEN", "t")
   let config = loadServer()
-  doAssert config.url == "https://wing.example" and config.token == "t" and
-      config.host == "wing.example"
-  putEnv("WING_SERVER", "")
-  putEnv("WING_TOKEN", "")
+  doAssert config.url == "https://work.example" and config.token == "t" and
+      config.host == "work.example"
+  putEnv("WORK_SERVER", "")
+  putEnv("WORK_TOKEN", "")
 
 block toolsByFolderOrProgram:
   # A coding tool is installed when its folder is there, or one of its programs is on PATH.
@@ -95,7 +95,7 @@ block skillLinks:
   # folder is left alone, and a link to a skill the server dropped goes.
   let agentA = scratch / "agents-a"
   let agentB = scratch / "agents-b"
-  putEnv("WING_SKILL_TARGETS", agentA & ":" & agentB)
+  putEnv("WORK_SKILL_TARGETS", agentA & ":" & agentB)
   let root = serverSkillsRoot()
   for name in ["one", "two"]:
     createDir(root / name)
@@ -115,12 +115,12 @@ block skillLinks:
   doAssert after.removed == 2 and not symlinkExists(agentA / "one") and
       not symlinkExists(agentB / "one")
   doAssert symlinkExists(agentA / "two")
-  putEnv("WING_SKILL_TARGETS", "")
+  putEnv("WORK_SKILL_TARGETS", "")
 
 # The commands, through the binary.
 compileBinary()
 let env = freshEnv("server")
-let w = wing(env)
+let w = work(env)
 
 block cliWithoutServer:
   let todo = run(w & "todo --project x")
@@ -133,25 +133,25 @@ block cliWithoutServer:
 
 block pulledTemplatesWin:
   # A pulled copy is the most specific root: it wins over the data root's own templates.
-  let dataHome = "/tmp/wing-server-data"
-  let pulled = dataHome / "wing" / "server" / "templates" / "same"
-  let local = dataHome / "wing" / "templates" / "same"
+  let dataHome = "/tmp/work-server-data"
+  let pulled = dataHome / "work" / "server" / "templates" / "same"
+  let local = dataHome / "work" / "templates" / "same"
   for dir in [pulled, local]:
     createDir(dir)
-    writeFile(dir / "template.lua", "require(\"wing\").template(\"same\", { description = \"" &
+    writeFile(dir / "template.lua", "require(\"work\").template(\"same\", { description = \"" &
               (if dir == pulled: "pulled" else: "local") & "\" })")
   let info = checked(w & "template info same")
   doAssert "pulled" in info, info
 
 block noProvenanceFile:
-  let dataHome = "/tmp/wing-server-data"
-  let tpl = dataHome / "wing" / "server" / "templates" / "plain"
+  let dataHome = "/tmp/work-server-data"
+  let tpl = dataHome / "work" / "server" / "templates" / "plain"
   createDir(tpl)
-  writeFile(tpl / "template.lua", "require(\"wing\").template(\"plain\", { description = \"p\" })")
+  writeFile(tpl / "template.lua", "require(\"work\").template(\"plain\", { description = \"p\" })")
   writeFile(tpl / "README.md", "{{name}}")
   let target = scratch / "made"
   discard checked(w & "template apply plain " & quoteShell(target) & " --no-git")
   doAssert readFile(target / "README.md") == "made"
-  doAssert not fileExists(target / ".wing.toml"), "generated projects carry no wing file"
+  doAssert not fileExists(target / ".work.toml"), "generated projects carry no work file"
 
 echo "server ok"

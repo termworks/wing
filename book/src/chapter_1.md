@@ -1,6 +1,6 @@
 # Introduction
 
-`wing` is a language-neutral development workflow CLI. It tracks projects,
+`work` is a language-neutral development workflow CLI. It tracks projects,
 machines, reusable templates, and the local metadata needed to move
 between them quickly.
 
@@ -10,10 +10,10 @@ path.
 
 Core commands:
 
-- `wing project ...`
-- `wing machine ...`
-- `wing template ...`
-- `wing data ...`
-- `wing tui`
+- `work project ...`
+- `work machine ...`
+- `work template ...`
+- `work data ...`
+- `work tui`
 
-Running `wing` with no arguments opens the TUI.
+Running `work` with no arguments opens the TUI.

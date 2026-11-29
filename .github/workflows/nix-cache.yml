@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   publish:
-    if: github.repository == 'termworks/wing' && startsWith(github.ref, 'refs/tags/v')
+    if: github.repository == 'termworks/work' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
     strategy:
@@ -45,15 +45,15 @@ jobs:
       - name: Build package and run install checks
         run: |
           nix build --accept-flake-config --no-update-lock-file --print-build-logs \
-            --no-link --print-out-paths .#wing > "$RUNNER_TEMP/wing-store-paths"
+            --no-link --print-out-paths .#work > "$RUNNER_TEMP/work-store-paths"
       - name: Collect store paths and pins
         id: release
         env:
           SYSTEM: ${{ matrix.system }}
         run: |
-          path=$(cat "$RUNNER_TEMP/wing-store-paths")
+          path=$(cat "$RUNNER_TEMP/work-store-paths")
           echo "$path" > "$RUNNER_TEMP/push-paths"
-          echo "wing-$SYSTEM $path" > "$RUNNER_TEMP/push-pins"
+          echo "work-$SYSTEM $path" > "$RUNNER_TEMP/push-pins"
           { echo "paths<<EOF"; cat "$RUNNER_TEMP/push-paths"; echo EOF
             echo "pins<<EOF"; cat "$RUNNER_TEMP/push-pins"; echo EOF; } >> "$GITHUB_OUTPUT"
       # Only paths cache.nixos.org lacks; see bresilla/nixos .github/actions/attic-push.
@@ -85,9 +85,9 @@ jobs:
       - name: Download package without local or remote builders
         run: |
           nix build --accept-flake-config --no-update-lock-file \
-            --max-jobs 0 --builders '' .#wing
-          binary=$(realpath result/bin/wing)
-          export HOME="$RUNNER_TEMP/wing-home"
+            --max-jobs 0 --builders '' .#work
+          binary=$(realpath result/bin/work)
+          export HOME="$RUNNER_TEMP/work-home"
           export XDG_CONFIG_HOME="$HOME/config"
           export XDG_DATA_HOME="$HOME/data"
           mkdir -p "$HOME"

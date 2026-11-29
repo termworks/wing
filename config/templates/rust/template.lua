@@ -1,6 +1,6 @@
-local wing = require("wing")
+local work = require("work")
 
-wing.template("rust", {
+work.template("rust", {
   description = "Rust library starter with Cargo, .make.lua, flake.nix, tests, and release hooks",
   language = "rust",
   framework = "library",

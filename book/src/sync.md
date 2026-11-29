@@ -1,7 +1,7 @@
-# Sync (`wing sync`)
+# Sync (`work sync`)
 
-`wing sync` synchronizes a registered project with a directory on a remote
-machine using **rsync over SSH**. wing builds the rsync command from the
+`work sync` synchronizes a registered project with a directory on a remote
+machine using **rsync over SSH**. work builds the rsync command from the
 project (local path) and the machine (SSH target) you already have registered,
 and reuses the machine's **ControlMaster socket** so `connect`, `check --ssh`,
 and `sync` share one SSH connection.
@@ -16,19 +16,19 @@ A **sync target** ties together three things from your registry:
 - a **remote path** on that machine.
 
 ```sh
-wing sync add app-lab \
+work sync add app-lab \
   --project app \
   --machine lab \
   --remote /srv/app \
   --direction push \
   --exclude .git --exclude node_modules
 
-wing sync run app-lab              # push
-wing sync run app-lab --dry-run    # print the exact rsync command
-wing sync run app-lab --direction pull   # remote -> local
+work sync run app-lab              # push
+work sync run app-lab --dry-run    # print the exact rsync command
+work sync run app-lab --direction pull   # remote -> local
 ```
 
-## What wing runs
+## What work runs
 
 Something equivalent to:
 
@@ -47,13 +47,13 @@ rsync --archive --verbose --human-readable --compress \
 ## Commands
 
 ```sh
-wing sync add NAME --project P --machine M --remote PATH [options]
-wing sync list [--raw]
-wing sync info NAME [--json]
-wing sync run NAME [--dry-run] [--delete] [--direction push|pull]
-wing sync set NAME [--remote PATH] [--direction push|pull] [--delete|--no-delete] [--exclude ...]
-wing sync rename OLD NEW
-wing sync remove NAME
+work sync add NAME --project P --machine M --remote PATH [options]
+work sync list [--raw]
+work sync info NAME [--json]
+work sync run NAME [--dry-run] [--delete] [--direction push|pull]
+work sync set NAME [--remote PATH] [--direction push|pull] [--delete|--no-delete] [--exclude ...]
+work sync rename OLD NEW
+work sync remove NAME
 ```
 
 One endpoint is always the local machine. Sync targets resolve the project and
@@ -66,13 +66,13 @@ The commands above are a registry of named targets you set up once and run again
 half: an ad-hoc copy between two machines, named the way everything else names projects.
 
 ```sh
-wing sync project api tron                  # this project, onto that machine
-wing sync project lab:api local             # bring it back
-wing sync project lab:api tron:api          # between two machines
-wing sync project api tron --to /srv/api    # a different path on the far side
-wing sync project api tron --delete --exclude target --exclude .direnv
-wing sync project api tron --dry-run        # print the plan, touch nothing
-wing sync project api tron --register       # …and record it as a project on tron
+work sync project api tron                  # this project, onto that machine
+work sync project lab:api local             # bring it back
+work sync project lab:api tron:api          # between two machines
+work sync project api tron --to /srv/api    # a different path on the far side
+work sync project api tron --delete --exclude target --exclude .direnv
+work sync project api tron --dry-run        # print the plan, touch nothing
+work sync project api tron --register       # …and record it as a project on tron
 ```
 
 `SOURCE` is a registered project (`name`, or `host:name` when the bare name is ambiguous).
@@ -88,10 +88,10 @@ own, and the alternative needs the source to be able to ssh to the destination, 
 set up and fails confusingly when it is not.
 
 ```sh
-wing sync project lab:api tron --direct     # run rsync on lab instead
+work sync project lab:api tron --direct     # run rsync on lab instead
 ```
 
 `--direct` is for when it is set up: rsync runs on the source machine and connects onward itself.
 
-`--register` records the copy, so `wing machine list` and `wing project list` show the project on
+`--register` records the copy, so `work machine list` and `work project list` show the project on
 both machines afterwards — which is the point of the machine being part of a project's identity.

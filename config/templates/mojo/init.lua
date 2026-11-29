@@ -1,4 +1,4 @@
-local wing = require("wing")
+local work = require("work")
 
 -- This template is a logical unit, not just a pile of files. What it generates assumes the flake's
 -- dev shell: `.env.lua` brings it up and `.make.lua` runs the toolchain it provides.
@@ -7,14 +7,14 @@ local wing = require("wing")
 -- so "install it yourself" means fetching Modular's conda package by hand. The flake is the
 -- supported route, and this hook says so before the first `make build` finds out.
 
-wing.on.check(function(ctx)
-  if wing.sys.has("nix") then
+work.on.check(function(ctx)
+  if work.sys.has("nix") then
     return
   end
-  wing.warn("nix is not installed, so the flake dev shell and .env.lua will not work here")
+  work.warn("nix is not installed, so the flake dev shell and .env.lua will not work here")
 
-  if not wing.sys.has("mojo") then
-    wing.warn("  and mojo is not on $PATH either, so `make build` has nothing to build with")
-    wing.warn("  mojo comes from Modular's conda channel; the flake is what unpacks it")
+  if not work.sys.has("mojo") then
+    work.warn("  and mojo is not on $PATH either, so `make build` has nothing to build with")
+    work.warn("  mojo comes from Modular's conda channel; the flake is what unpacks it")
   end
 end)

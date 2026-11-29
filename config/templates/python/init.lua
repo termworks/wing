@@ -1,4 +1,4 @@
-local wing = require("wing")
+local work = require("work")
 
 -- This template is a logical unit, not just a pile of files. What it generates assumes the flake's
 -- dev shell: `.env.lua` brings it up and `.make.lua` runs the toolchain it provides.
@@ -20,25 +20,25 @@ local flavour_tool = {
   micromamba = "micromamba",
 }
 
-wing.on.check(function(ctx)
-  if wing.sys.has("nix") then
+work.on.check(function(ctx)
+  if work.sys.has("nix") then
     return
   end
-  wing.warn("nix is not installed, so the flake dev shell and .env.lua will not work here")
+  work.warn("nix is not installed, so the flake dev shell and .env.lua will not work here")
 
   local missing = {}
-  if not wing.sys.has("python3") then
+  if not work.sys.has("python3") then
     missing[#missing + 1] = "python3"
   end
   local tool = flavour_tool[ctx.flavour]
-  if tool and not wing.sys.has(tool) then
+  if tool and not work.sys.has(tool) then
     missing[#missing + 1] = tool
   end
   if ctx.flavour == "nix" then
-    wing.warn("  the `nix` flavour takes every package from the flake, so it cannot work without it")
-    wing.warn("  consider --flavour uv, which manages its own environment")
+    work.warn("  the `nix` flavour takes every package from the flake, so it cannot work without it")
+    work.warn("  consider --flavour uv, which manages its own environment")
   end
   if #missing > 0 then
-    wing.warn("  and these are not on $PATH either: " .. table.concat(missing, ", "))
+    work.warn("  and these are not on $PATH either: " .. table.concat(missing, ", "))
   end
 end)
