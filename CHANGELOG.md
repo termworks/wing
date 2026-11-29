@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.11.0] - 2026-11-29
+
+### <!-- 0 -->⛰️  Features
+
+- [**breaking**] Wing is now work
+
 ## [0.10.1] - 2026-11-29
 
 ### <!-- 0 -->⛰️  Features
