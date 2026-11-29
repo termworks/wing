@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>The wing server: tasks, plans, templates - wing</title>
+        <title>The work server: tasks, plans, templates - work</title>
 
 
         <!-- Custom HTML head -->
@@ -120,7 +120,7 @@
                         </button>
                     </div>
 
-                    <h1 class="menu-title">wing</h1>
+                    <h1 class="menu-title">work</h1>
 
                     <div class="right-buttons">
                         <a href="print.html" title="Print this book" aria-label="Print this book">
@@ -152,78 +152,78 @@
 
                 <div id="content" class="content">
                     <main>
-                        <h1 id="the-wing-server"><a class="header" href="#the-wing-server">The wing server</a></h1>
-<p>A wing server (such as wing.bresilla.com) keeps what is not about one machine: every project and
-its remotes, each project's tasks and plans, and the templates projects are made from. wing on each
+                        <h1 id="the-work-server"><a class="header" href="#the-work-server">The work server</a></h1>
+<p>A work server (such as work.bresilla.com) keeps what is not about one machine: every project and
+its remotes, each project's tasks and plans, and the templates projects are made from. work on each
 machine talks to it with a token made on the server's settings page.</p>
-<pre><code class="language-sh">wing server login https://wing.bresilla.com --token wing_…
-wing server status
-wing server sync          # register every project this machine knows
+<pre><code class="language-sh">work server login https://work.bresilla.com --token work_…
+work server status
+work server sync          # register every project this machine knows
 </code></pre>
-<p>The token is kept in <code>$XDG_DATA_HOME/wing/server.json</code>, readable by you only. <code>WING_SERVER</code> and
-<code>WING_TOKEN</code> override it. Requests go through <code>curl</code>, and say which machine they come from, so the
+<p>The token is kept in <code>$XDG_DATA_HOME/work/server.json</code>, readable by you only. <code>WORK_SERVER</code> and
+<code>WORK_TOKEN</code> override it. Requests go through <code>curl</code>, and say which machine they come from, so the
 settings page shows where each token was last used. A token can be read-only, and can expire.</p>
-<pre><code class="language-sh">wing search zebrafish     # projects, tasks, plans, and every file of docs, rules, agents, skills, templates
+<pre><code class="language-sh">work search zebrafish     # projects, tasks, plans, and every file of docs, rules, agents, skills, templates
 </code></pre>
 <h2 id="projects"><a class="header" href="#projects">Projects</a></h2>
-<p>Once logged in, a project is registered on the server whenever wing adds or changes one here:
-<code>wing new</code>, <code>project add</code>, <code>clone</code>, <code>adopt</code>, <code>import</code>, <code>discover --register</code>, <code>set</code> and <code>tag</code>.
+<p>Once logged in, a project is registered on the server whenever work adds or changes one here:
+<code>work new</code>, <code>project add</code>, <code>clone</code>, <code>adopt</code>, <code>import</code>, <code>discover --register</code>, <code>set</code> and <code>tag</code>.
 The server reads the checkout's git remotes; a remote on the server's git host brings the
 project's version, commits, issues and builds onto its page.</p>
 <p>Each registration also says which machine has the project checked out and where, so the
 project's page lists every checkout. Removing a project here never removes it on the server:
 its tasks live there.</p>
-<pre><code class="language-sh">wing new rust ~/code/thing --namespace termworks     # template, git, registry, server
-wing new rust ~/code/thing --repo --owner termworks  # and its repository on git, as origin
+<pre><code class="language-sh">work new rust ~/code/thing --namespace termworks     # template, git, registry, server
+work new rust ~/code/thing --repo --owner termworks  # and its repository on git, as origin
 </code></pre>
 <p><code>--repo</code> needs a token from the git host, with write access, on the server's settings page.</p>
 <h2 id="docs"><a class="header" href="#docs">Docs</a></h2>
 <p>Each project has docs on the server: a README, notes, designs, pictures, edited in the browser
 (markdown with a live preview) or from here.</p>
-<pre><code class="language-sh">wing doc                           # the current project's files
-wing doc edit notes/design.md      # in $EDITOR; a new path makes a new file
-wing doc add ./diagram.png
-wing doc show notes/design.md
-wing doc rm notes                  # a folder, and what is in it
+<pre><code class="language-sh">work doc                           # the current project's files
+work doc edit notes/design.md      # in $EDITOR; a new path makes a new file
+work doc add ./diagram.png
+work doc show notes/design.md
+work doc rm notes                  # a folder, and what is in it
 </code></pre>
 <h2 id="tasks-and-plans"><a class="header" href="#tasks-and-plans">Tasks and plans</a></h2>
 <p>Every task and every plan belongs to one project, numbered within it. The project is the one the
-current directory is in (or <code>--project NAME</code>, or <code>WING_PROJECT</code>).</p>
-<pre><code class="language-sh">wing todo                          # open tasks, what is being done first
-wing todo add fix the release +1 !high
-wing todo start 3
-wing todo done 3
-wing todo edit 4 --due 2026-12-01 --notes "after the freeze"
-wing todo --all                    # every project's
-wing plan add first release --notes "what it takes"
-wing plan show 1
-wing plan close 1
+current directory is in (or <code>--project NAME</code>, or <code>WORK_PROJECT</code>).</p>
+<pre><code class="language-sh">work todo                          # open tasks, what is being done first
+work todo add fix the release +1 !high
+work todo start 3
+work todo done 3
+work todo edit 4 --due 2026-12-01 --notes "after the freeze"
+work todo --all                    # every project's
+work plan add first release --notes "what it takes"
+work plan show 1
+work plan close 1
 </code></pre>
 <p>In a task's text, <code>+PLAN</code> puts it in a plan (its number, or a one-word title), and <code>!high</code> or
 <code>!low</code> sets its priority.</p>
-<p>A task can follow an issue on the git host: <code>wing todo edit 4 --issue 12</code>. Marking it done closes
-the issue; reopening it opens the issue again. <code>wing todo import</code> makes a task of every open issue
+<p>A task can follow an issue on the git host: <code>work todo edit 4 --issue 12</code>. Marking it done closes
+the issue; reopening it opens the issue again. <code>work todo import</code> makes a task of every open issue
 that no task follows yet.</p>
 <h2 id="templates"><a class="header" href="#templates">Templates</a></h2>
 <p>Templates are edited on the server, in its Templates tab: every file of every template, with new
 files, uploads, renames and the executable bit. <code>common/</code> is there too.</p>
-<pre><code class="language-sh">wing template pull                 # mirror them here (also done every 10 minutes on use)
-wing template push rust ./rust     # upload a template folder
-wing template push --all           # every folder under config/templates
+<pre><code class="language-sh">work template pull                 # mirror them here (also done every 10 minutes on use)
+work template push rust ./rust     # upload a template folder
+work template push --all           # every folder under config/templates
 </code></pre>
-<p>Pulled templates live in <code>$XDG_DATA_HOME/wing/server/templates</code> and win over every other
+<p>Pulled templates live in <code>$XDG_DATA_HOME/work/server/templates</code> and win over every other
 template root, since the server is where they are edited.</p>
-<p>Generated projects carry no wing file of their own.</p>
+<p>Generated projects carry no work file of their own.</p>
 <h2 id="skills"><a class="header" href="#skills">Skills</a></h2>
 <p>Agent skills (a folder with a <code>SKILL.md</code>, and whatever it points at) are kept on the server the
 same way, in its Skills tab, and edited there.</p>
-<pre><code class="language-sh">wing skill pull                    # mirror them, and link each into every agent
-wing skill list                    # what is here, and where it is linked
-wing skill push --all ~/old/skills # upload every folder that has a SKILL.md
-wing skill push NAME DIR
+<pre><code class="language-sh">work skill pull                    # mirror them, and link each into every agent
+work skill list                    # what is here, and where it is linked
+work skill push --all ~/old/skills # upload every folder that has a SKILL.md
+work skill push NAME DIR
 </code></pre>
-<p>Pulled skills live in <code>$XDG_DATA_HOME/wing/server/skills</code> and are linked into
-<code>~/.claude/skills</code>, <code>~/.codex/skills</code> and <code>~/.agents/skills</code> (<code>WING_SKILL_TARGETS</code>,
+<p>Pulled skills live in <code>$XDG_DATA_HOME/work/server/skills</code> and are linked into
+<code>~/.claude/skills</code>, <code>~/.codex/skills</code> and <code>~/.agents/skills</code> (<code>WORK_SKILL_TARGETS</code>,
 colon-separated, replaces that list). A link another tool made is taken over; a real folder of
 the same name is left alone and reported. When a skill is deleted on the server, the next pull
 removes it and its links.</p>
@@ -245,27 +245,27 @@ You review changes. ...
 </code></pre>
 <p>Rules are <code>read</code>, <code>grep</code>, <code>glob</code>, <code>edit</code>, <code>write</code>, <code>bash</code>, <code>bash(PATTERN)</code>, <code>web.search</code>,
 <code>web.fetch</code> and <code>task</code>. Deny wins over ask, ask over allow.</p>
-<pre><code class="language-sh">wing agent pull [--notes]          # write every agent for each coding tool installed here
-wing agent list
-wing agent new NAME ROLE...
-wing agent edit NAME
+<pre><code class="language-sh">work agent pull [--notes]          # write every agent for each coding tool installed here
+work agent list
+work agent new NAME ROLE...
+work agent edit NAME
 </code></pre>
 <p><code>pull</code> writes each agent in the format of every coding tool that is installed on the machine.
 Where a tool cannot express a rule, the agent gets the stricter reading, never the looser one,
-and <code>--notes</code> says what was left out. A file wing did not write is never touched; files of an
+and <code>--notes</code> says what was left out. A file work did not write is never touched; files of an
 agent deleted on the server are removed.</p>
 <h2 id="rules"><a class="header" href="#rules">Rules</a></h2>
 <p>Rules are the standing instructions agents read: one set for everywhere, and one per project,
 edited in the server's Rules tab (and each project's).</p>
-<pre><code class="language-sh">wing rules                         # the global rules
-wing rules edit                    # in $EDITOR; `wing rules edit PROJECT` for a project's
-wing rules push global ~/.claude/CLAUDE.md   # make a file of yours the rules
-wing rules pull                    # write them here (the hourly sync does it too)
+<pre><code class="language-sh">work rules                         # the global rules
+work rules edit                    # in $EDITOR; `work rules edit PROJECT` for a project's
+work rules push global ~/.claude/CLAUDE.md   # make a file of yours the rules
+work rules pull                    # write them here (the hourly sync does it too)
 </code></pre>
 <p>The global rules go to each coding tool installed here, in the file that tool reads. A project's
 rules go into its checkout as <code>AGENTS.md</code>, and only when the project has rules written, or agents
 chosen in its settings; those agents are named in it, each with its role. Nothing else is ever
-written into a checkout. A file wing did not write, with other words in it, is left alone: push
+written into a checkout. A file work did not write, with other words in it, is left alone: push
 it first to make it the rules.</p>
 
                     </main>
