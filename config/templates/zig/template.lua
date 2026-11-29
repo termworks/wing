@@ -1,6 +1,6 @@
-local wing = require("wing")
+local work = require("work")
 
-wing.template("zig", {
+work.template("zig", {
   description = "Zig CLI app with build.zig, .make.lua, flake.nix, and release hooks",
   language = "zig",
   framework = "cli",

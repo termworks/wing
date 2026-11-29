@@ -1,7 +1,7 @@
 # Data and backup
 
-Data is stored under `$XDG_DATA_HOME/wing` or
-`~/.local/share/wing`.
+Data is stored under `$XDG_DATA_HOME/work` or
+`~/.local/share/work`.
 
 Files:
 
@@ -12,8 +12,8 @@ Files:
 Backup and restore:
 
 ```sh
-wing data backup create --path ./wing-backup
-wing data backup restore ./wing-backup --force
-wing data export --format json
-wing data import ./wing-backup --merge
+work data backup create --path ./work-backup
+work data backup restore ./work-backup --force
+work data export --format json
+work data import ./work-backup --merge
 ```

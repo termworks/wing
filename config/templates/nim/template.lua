@@ -1,6 +1,6 @@
-local wing = require("wing")
+local work = require("work")
 
-wing.template("nim", {
+work.template("nim", {
   description = "Nim CLI app with nimble, .make.lua, flake.nix, tests, and release hooks",
   language = "nim",
   framework = "cli",

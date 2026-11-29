@@ -5,29 +5,29 @@ import test_support
 compileBinary()
 
 let envPrefix = freshEnv("tui-command")
-let wing = wing(envPrefix)
+let work = work(envPrefix)
 
-let emptySnapshot = checked(wing & "tui --snapshot")
-doAssert emptySnapshot.contains("wing tui")
+let emptySnapshot = checked(work & "tui --snapshot")
+doAssert emptySnapshot.contains("work tui")
 doAssert emptySnapshot.contains("Projects:")
 
-discard checked(wing & "tui --command " &
+discard checked(work & "tui --command " &
     quoteShell("project add tui_demo --path /tmp/tui_demo --language go"))
 
-let populatedSnapshot = checked(wing & "tui --snapshot")
+let populatedSnapshot = checked(work & "tui --snapshot")
 doAssert populatedSnapshot.contains("Projects: 1")
 
-let blockedNested = run(wing & "tui --command " & quoteShell("tui --snapshot"))
+let blockedNested = run(work & "tui --command " & quoteShell("tui --snapshot"))
 doAssert blockedNested.code != 0
 doAssert blockedNested.output.contains("Nested TUI commands")
 
-let blockedSsh = run(wing & "tui --command " & quoteShell(
+let blockedSsh = run(work & "tui --command " & quoteShell(
     "machine connect lab"))
 doAssert blockedSsh.code != 0
 doAssert blockedSsh.output.contains("Interactive ssh is disabled")
 
-import ../src/wing/types
-import ../src/wing/tui/commands
+import ../src/work/types
+import ../src/work/tui/commands
 
 # --- the commands the machine views drive -------------------------------------
 # Rows are read by position here too: a Projects row is [machine, name, ...], so the command has to

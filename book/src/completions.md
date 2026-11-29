@@ -3,7 +3,7 @@
 Generate completion scripts:
 
 ```sh
-wing completions bash
-wing completions zsh
-wing completions fish
+work completions bash
+work completions zsh
+work completions fish
 ```

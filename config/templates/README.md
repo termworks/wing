@@ -1,23 +1,23 @@
-# wing bundled templates
+# work bundled templates
 
-Install these into your wing template registry:
+Install these into your work template registry:
 
 ```sh
-wing init
+work init
 ```
 
 Then create projects:
 
 ```sh
-wing template apply go /tmp/my-go-tool --name my_go_tool
-wing template apply zig /tmp/my-zig-tool --name my_zig_tool
-wing template apply nim /tmp/my-nim-tool --name my_nim_tool
-wing template apply rust /tmp/my-rust-lib --name my_rust_lib
-wing template apply cpp /tmp/my-cpp-lib --name my_cpp_lib
-wing template apply python /tmp/my-python-tool --name my_python_tool
-wing template apply python /tmp/my-uv-tool --name my_uv_tool --flavour uv
-wing template apply python /tmp/my-pixi-tool --name my_pixi_tool --flavour pixi
-wing template apply python /tmp/my-mamba-tool --name my_mamba_tool --flavour micromamba
+work template apply go /tmp/my-go-tool --name my_go_tool
+work template apply zig /tmp/my-zig-tool --name my_zig_tool
+work template apply nim /tmp/my-nim-tool --name my_nim_tool
+work template apply rust /tmp/my-rust-lib --name my_rust_lib
+work template apply cpp /tmp/my-cpp-lib --name my_cpp_lib
+work template apply python /tmp/my-python-tool --name my_python_tool
+work template apply python /tmp/my-uv-tool --name my_uv_tool --flavour uv
+work template apply python /tmp/my-pixi-tool --name my_pixi_tool --flavour pixi
+work template apply python /tmp/my-mamba-tool --name my_mamba_tool --flavour micromamba
 ```
 
 For a missing target, `--name` may be omitted and the target directory name is

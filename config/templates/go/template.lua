@@ -1,6 +1,6 @@
-local wing = require("wing")
+local work = require("work")
 
-wing.template("go", {
+work.template("go", {
   description = "Go CLI app with .make.lua, flake.nix, tests, and release hooks",
   language = "go",
   framework = "cli",

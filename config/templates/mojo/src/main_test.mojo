@@ -7,5 +7,5 @@ from demo import add, greeting
 def main() raises:
     assert_equal(add(2, 3), 5)
     assert_equal(add(0, 0), 0)
-    assert_equal(greeting("wing"), "hello from wing")
+    assert_equal(greeting("work"), "hello from work")
     print("ok")

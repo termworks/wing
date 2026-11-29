@@ -1,5 +1,5 @@
 {
-  description = "wing development workflow and project management CLI";
+  description = "work development workflow and project management CLI";
 
   nixConfig = {
     extra-substituters = [ "https://cache.bresilla.com/bresilla" ];
@@ -75,7 +75,7 @@
         # Deliberately env vars rather than `packages` entries. A package puts its headers on the
         # default search path, and musl's there makes an ordinary `nim c` compile against musl and
         # link against glibc -- which builds without a word and then segfaults. Only the build that
-        # wants a path is given it: `config.nims` reads WING_LUA and passes the flags itself.
+        # wants a path is given it: `config.nims` reads WORK_LUA and passes the flags itself.
         buildEnv = {
           LUA_DEV = pkgs.lua5_4;
           LUA_MUSL = pkgs.pkgsMusl.lua5_4;
@@ -102,12 +102,12 @@
           hash = "sha256-X/kfDh1FowuBhkPPqzSJ7IhA8IvDsTqroAU4YICI5iM=";
         };
 
-        wing = pkgs.stdenv.mkDerivation (finalAttrs: {
-          pname = "wing";
-          version = builtins.head (builtins.match ".*version[[:space:]]*=[[:space:]]*\"([^\"]+)\".*" (builtins.readFile ./wing.nimble));
+        work = pkgs.stdenv.mkDerivation (finalAttrs: {
+          pname = "work";
+          version = builtins.head (builtins.match ".*version[[:space:]]*=[[:space:]]*\"([^\"]+)\".*" (builtins.readFile ./work.nimble));
           src = pkgs.lib.cleanSource ./.;
           nativeBuildInputs = [ pkgs.nim ];
-          WING_LUA = pkgs.pkgsMusl.lua5_4;
+          WORK_LUA = pkgs.pkgsMusl.lua5_4;
           buildPhase = ''
             runHook preBuild
             export HOME=$TMPDIR
@@ -116,39 +116,39 @@
             nim c -d:release --noNimblePath --path:"$TMPDIR/bobabrew/src" \
               --gcc.exe:${pkgs.musl.dev}/bin/musl-gcc \
               --gcc.linkerexe:${pkgs.musl.dev}/bin/musl-gcc \
-              --passL:-static --out:wing src/wing.nim
+              --passL:-static --out:work src/work.nim
             runHook postBuild
           '';
           installPhase = ''
             runHook preInstall
-            install -Dm755 wing $out/bin/wing
-            mkdir -p $out/share/wing
-            cp -r config/templates $out/share/wing/
+            install -Dm755 work $out/bin/work
+            mkdir -p $out/share/work
+            cp -r config/templates $out/share/work/
             runHook postInstall
           '';
           doInstallCheck = true;
           installCheckPhase = ''
             runHook preInstallCheck
-            export HOME=$TMPDIR/wing-home
+            export HOME=$TMPDIR/work-home
             export XDG_CONFIG_HOME=$HOME/config
             export XDG_DATA_HOME=$HOME/data
             mkdir -p "$HOME"
             cd "$HOME"
-            test "$($out/bin/wing --version)" = '${finalAttrs.version}'
-            $out/bin/wing --help
-            $out/bin/wing tui --snapshot | grep -F 'Projects:'
-            $out/bin/wing template builtins list --raw | grep -F nim
-            $out/bin/wing template apply nim "$HOME/generated" --name cache_smoke --no-git
+            test "$($out/bin/work --version)" = '${finalAttrs.version}'
+            $out/bin/work --help
+            $out/bin/work tui --snapshot | grep -F 'Projects:'
+            $out/bin/work template builtins list --raw | grep -F nim
+            $out/bin/work template apply nim "$HOME/generated" --name cache_smoke --no-git
             test -f "$HOME/generated/cache_smoke.nimble"
-            if readelf -l $out/bin/wing | grep -q INTERP; then exit 1; fi
-            if readelf -d $out/bin/wing | grep -q NEEDED; then exit 1; fi
+            if readelf -l $out/bin/work | grep -q INTERP; then exit 1; fi
+            if readelf -d $out/bin/work | grep -q NEEDED; then exit 1; fi
             runHook postInstallCheck
           '';
           meta = {
             description = "Development workflow and project management CLI";
-            homepage = "https://github.com/termworks/wing";
+            homepage = "https://github.com/termworks/work";
             license = pkgs.lib.licenses.mit;
-            mainProgram = "wing";
+            mainProgram = "work";
             platforms = pkgs.lib.platforms.linux;
           };
         });
@@ -196,10 +196,10 @@
           WGPU_DEBUG = "0";
         });
       } // (if builtins.elem system [ "x86_64-linux" "aarch64-linux" ] then {
-        packages = { default = wing; inherit wing; };
-        apps.default = { type = "app"; program = "${wing}/bin/wing"; };
-        apps.wing = { type = "app"; program = "${wing}/bin/wing"; };
-        checks.wing = wing;
+        packages = { default = work; inherit work; };
+        apps.default = { type = "app"; program = "${work}/bin/work"; };
+        apps.work = { type = "app"; program = "${work}/bin/work"; };
+        checks.work = work;
       } else {})
     );
 }

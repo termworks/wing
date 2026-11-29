@@ -3,7 +3,7 @@ module main
 import os
 
 // The version lives in v.mod, embedded and parsed at compile time. A literal here is exactly what
-// release tooling rewrites -- wing's own `git-rel` did, leaving this template reporting wing's
+// release tooling rewrites -- work's own `git-rel` did, leaving this template reporting work's
 // version instead of the project's.
 const version = read_version()
 
