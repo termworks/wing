@@ -16,7 +16,7 @@ const AgentKind = BundleKind(plural: "agents", noun: "agent",
              "You are $name. Say what you are for, how you work, and what you never do.\n")
 
 const ToolNames = [("claude", "Claude Code"), ("opencode", "OpenCode"), (
-    "gemini", "Gemini CLI"), ("codex", "Codex")]
+    "gemini", "Gemini CLI / Antigravity"), ("codex", "Codex"), ("muse", "Muse")]
 
 proc toolName*(target: string): string =
   for (key, name) in ToolNames:
@@ -105,7 +105,8 @@ An AGENT.md holds the role (description), model, skills, and tool rules:
   tools: { allow: [read, bash(git diff *)], ask: [write], deny: [edit, bash(rm *)] }
   default: ask
 Deny wins over ask, ask over allow. Each tool gets its own format: Claude Code
-(~/.claude/agents), OpenCode (~/.config/opencode/agents), Gemini CLI (~/.gemini/agents)
+(~/.claude/agents), OpenCode (~/.config/opencode/agents), Gemini CLI and Antigravity
+(~/.gemini/agents), Muse (~/.config/muse/agents)
 and Codex (~/.codex/NAME.config.toml). What a tool cannot express is listed with --notes.
 """
 
@@ -154,7 +155,7 @@ proc handleAgent*(argsIn: seq[string]) =
           marks.add(if has: good("●") elif installed(target): bad(
               "○") else: mute("·"))
         rows.add(@[name] & marks & @[clip(agent["description"].getStr(), 60)])
-      echo table(@["Agent", "claude", "opencode", "gemini", "codex", "Role"], rows)
+      echo table(@["Agent"] & ToolHomes.mapIt(it[0]) & @["Role"], rows)
     of "push", "upload":
       let all = popFlag(args, ["--all"])
       rejectUnknownOptions(args)

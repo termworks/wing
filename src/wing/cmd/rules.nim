@@ -16,7 +16,7 @@ const RuleKind = BundleKind(plural: "rules", noun: "rules",
 
 # Where each tool reads the rules that apply everywhere.
 const GlobalFiles = [("claude", "CLAUDE.md"), ("opencode", "AGENTS.md"), (
-    "gemini", "GEMINI.md"), ("codex", "AGENTS.md")]
+    "gemini", "GEMINI.md"), ("codex", "AGENTS.md"), ("muse", "AGENTS.md")]
 
 proc statePath(): string =
   dataRoot() / "server" / "rules.json"
@@ -46,9 +46,10 @@ proc place(path, content: string; state: JsonNode;
 proc pullRules*(): tuple[wrote, left: seq[string]] =
   let state = readState()
   var written = newJObject()
-  let global = api("/rules/global/render")["content"].getStr()
+  let render = api("/rules/global/render")
+  let global = render["content"].getStr()
   for (target, file) in GlobalFiles:
-    if not toolInstalled(target):
+    if not render{"write"}.getBool(true) or not toolInstalled(target):
       continue
     let path = toolHome(target) / file
     case place(path, global, state, written)

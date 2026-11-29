@@ -56,7 +56,7 @@ proc commandReferenceMarkdown*(): string =
 - `wing todo ...` — the current project's tasks, kept on the wing server.
 - `wing plan ...` — the current project's plans, kept on the wing server.
 - `wing skill ...` — agent skills from the wing server, linked into Claude, Codex and ~/.agents.
-- `wing agent ...` — coding-agent profiles from the wing server, written for Claude Code, OpenCode, Gemini CLI and Codex.
+- `wing agent ...` — coding-agent profiles from the wing server, written for Claude Code, OpenCode, Gemini CLI, Antigravity, Codex and Muse.
 - `wing project ...` — manage projects, discovery, import, JSON listing.
 - `wing machine ...` — manage SSH hosts, SSH config, health checks.
 - `wing template ...` — manage and safely apply project templates.
