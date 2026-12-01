@@ -1,5 +1,4 @@
-## `work init` — seeds the data directory and registers whatever templates it can find.
-
+## `work init` — initialize local data, a git-backed work vault, and templates.
 
 import ../builtins/install
 import ../builtins/paths
@@ -9,22 +8,48 @@ import ../storage
 import ../store/machines
 import ../store/projects
 import ../store/templates
+import ../ui
 import ../util
+import ../vault
+
+proc showInitHelp() =
+  echo heading("work init", "set up local data or a git-backed work vault") &
+      """
+
+
+Usage: work init [--vault] [--git URL] [--force]
+
+Options:
+  --vault       create a local git-backed vault for tasks, plans, docs, skills, agents, and rules
+  --git URL     clone or initialize the vault against a git remote URL
+  --force       overwrite an existing vault or re-register built-in templates
+"""
 
 proc handleInit*(argsIn: seq[string]) =
   var args = argsIn
+  if popFlag(args, ["-h", "--help"]):
+    showInitHelp()
+    return
   let force = popFlag(args, ["--force"])
+  let makeVault = popFlag(args, ["--vault"])
+  let gitUrl = popValue(args, ["--git"])
   rejectUnknownOptions(args)
   if args.len > 0:
-    die("Usage: work init [--force]", 2)
+    die("Usage: work init [--vault] [--git URL] [--force]", 2)
 
   discard ensureProjectsFile()
   discard ensureMachinesFile()
   let templatesPath = ensureTemplatesFile()
   echo "Initialized work data: " & dataRoot()
 
-  # Templates are not carried inside the binary any more, so init reports the trees it searched
-  # rather than writing a copy out. Later roots override earlier ones by name.
+  if makeVault or gitUrl.len > 0:
+    try:
+      let dir = initVault(gitUrl, force)
+      let remoteNote = if gitUrl.len > 0: " (" & gitUrl & ")" else: ""
+      success("Initialized work vault: " & accent(dir) & mute(remoteNote))
+    except VaultError as err:
+      die(err.msg)
+
   let roots = templateRoots()
   if roots.len == 0:
     echo "No templates found. Put a tree at " & userTemplatesRoot() &

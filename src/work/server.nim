@@ -8,6 +8,7 @@ import std/[base64, json, os, osproc, streams, strutils, times, uri]
 
 import ./storage
 import ./types
+import ./vault
 
 type
   ServerConfig* = object
@@ -43,8 +44,15 @@ proc saveServer*(config: ServerConfig) =
 proc configured*(config: ServerConfig): bool =
   config.url.len > 0 and config.token.len > 0
 
+proc backendConfigured*(): bool =
+  loadServer().configured or vaultConfigured()
+
 proc host*(config: ServerConfig): string =
   parseUri(config.url).hostname
+
+proc backendHost*(): string =
+  let cfg = loadServer()
+  if cfg.configured: cfg.host else: "vault"
 
 proc quoteConfig(value: string): string =
   "\"" & value.replace("\\", "\\\\").replace("\"", "\\\"") & "\""
@@ -125,7 +133,16 @@ proc request*(config: ServerConfig; meth, path: string; body: JsonNode = nil;
       removeFile(bodyFile)
 
 proc api*(path: string; meth = "GET"; body: JsonNode = nil): JsonNode =
-  loadServer().request(meth, "/api" & path, body)
+  let cfg = loadServer()
+  if cfg.configured:
+    return cfg.request(meth, "/api" & path, body)
+  if vaultConfigured():
+    try:
+      return vaultApi(path, meth, body)
+    except VaultError as err:
+      raise newException(ServerError, err.msg)
+  raise newException(ServerError,
+      "not logged in to a work server and no git vault initialized; run `work init --git URL` or `work server login URL --token TOKEN`")
 
 proc enc*(part: string): string =
   encodeUrl(part, usePlus = false)
@@ -167,22 +184,21 @@ proc projectPayload*(project: Project): JsonNode =
       result["remotes"] = list
 
 proc registerProjects*(projects: openArray[Project]; quiet = false) =
-  ## Tell the server about projects, if this machine is logged in to one. A server that is down
-  ## is worth a warning, never a failed command: the local registry already has them.
-  let config = loadServer()
-  if not config.configured:
+  ## Register projects on the work server or git vault when configured.
+  if not backendConfigured():
     return
+  let target = backendHost()
   var done = 0
   for project in projects:
     try:
-      discard config.request("POST", "/api/projects", projectPayload(project))
+      discard api("/projects", "POST", projectPayload(project))
       inc done
     except ServerError as error:
       stderr.writeLine("work: could not register '" & project.name & "' on " &
-          config.host & ": " & error.msg)
+          target & ": " & error.msg)
   if done > 0 and not quiet:
     echo "Registered " & (if done == 1: "'" & projects[0].name &
-        "'" else: $done & " projects") & " on " & config.host
+        "'" else: $done & " projects") & " on " & target
 
 proc registerProject*(project: Project; quiet = false) =
   registerProjects([project], quiet)
@@ -237,10 +253,8 @@ proc deleteBundle*(plural, name: string) =
   discard api("/" & plural & "/" & enc(name), "DELETE")
 
 proc pullBundles*(plural: string; force = false): tuple[changed, removed, kept: int] =
-  ## Mirror the server's templates or skills: fetch what changed, drop what the server no longer
-  ## has. Each one is written beside its old copy and swapped in whole.
-  let config = loadServer()
-  let listing = config.request("GET", "/api/" & plural)
+  ## Mirror templates or skills from the server or vault into the local server root.
+  let listing = api("/" & plural)
   let root = serverRoot(plural)
   createDir(root)
   var state = readPullState(plural)
@@ -258,7 +272,7 @@ proc pullBundles*(plural: string; force = false): tuple[changed, removed, kept: 
         dirExists(root / name):
       inc result.kept
       continue
-    let full = config.request("GET", "/api/" & plural & "/" & enc(name))
+    let full = api("/" & plural & "/" & enc(name))
     let staging = root / ("." & name & ".new")
     writeBundle(full, staging)
     removeDir(root / name)
@@ -278,8 +292,7 @@ proc pullTemplates*(force = false): tuple[changed, removed, kept: int] =
 
 proc pullIfStale*(maxAge = 600) =
   ## Keep the pulled templates fresh without making every command wait on the network.
-  let config = loadServer()
-  if not config.configured or getEnv("WORK_TEMPLATE_DIR").len > 0:
+  if not backendConfigured() or getEnv("WORK_TEMPLATE_DIR").len > 0:
     return
   let last = readPullState("templates"){"pulled"}.getBiggestInt(0)
   if getTime().toUnix() - last < maxAge:
@@ -287,7 +300,7 @@ proc pullIfStale*(maxAge = 600) =
   try:
     discard pullTemplates()
   except CatchableError as error:
-    stderr.writeLine("work: templates not refreshed from " & config.host &
+    stderr.writeLine("work: templates not refreshed from " & backendHost() &
         ": " & error.msg)
 
 proc bundlePayloadFiles*(dir: string; relFiles: openArray[string]): JsonNode =

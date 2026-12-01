@@ -3,11 +3,12 @@
 ## The point is not the checkmarks. It is that every failure names the command that fixes it: a
 ## diagnosis you have to go and interpret is a second problem, not a solution to the first.
 
-import std/[os, osproc, streams, strutils]
+import std/[json, os, osproc, streams, strutils]
 
 import ../cliargs
 import ../machines/facts
 import ../remote
+import ../server
 import ../ssh
 import ../storage
 import ../store/machines
@@ -163,8 +164,76 @@ proc machineChecks(timeoutMs: int; probe: bool): seq[Check] =
       result.add(check("machine " & r.machine, vWarn,
           r.output.strip().splitLines()[^1], "work machine check " & r.machine & " --ssh"))
 
+proc agentChecks(): seq[Check] =
+  var tools: seq[string]
+  for (key, _) in ToolHomes:
+    if toolInstalled(key):
+      tools.add(key)
+  if tools.len == 0:
+    result.add(check("coding tools", vWarn, "none detected",
+        "install claude, opencode, codex, gemini, or muse"))
+  else:
+    result.add(check("coding tools", vOk, tools.join(", ")))
+
+  let root = serverSkillsRoot()
+  var skills: seq[string]
+  if dirExists(root):
+    for kind, path in walkDir(root):
+      if kind == pcDir and not extractFilename(path).startsWith("."):
+        skills.add(extractFilename(path))
+  if skills.len == 0:
+    result.add(check("skills", vWarn, "none pulled yet", "work sync"))
+    return
+  var blocked: seq[string]
+  var missing = 0
+  for target in skillTargets():
+    for name in skills:
+      let entry = target / name
+      if symlinkExists(entry):
+        if expandSymlink(entry) != root / name:
+          inc missing
+      elif dirExists(entry) or fileExists(entry):
+        blocked.add(entry.replace(getHomeDir(), "~/"))
+      else:
+        inc missing
+  if blocked.len > 0:
+    result.add(check("skills", vWarn, $skills.len & " skills, " & $blocked.len &
+        " blocked by real folders: " & blocked[0],
+        "remove the local folder and run `work skill link`"))
+  elif missing > 0:
+    result.add(check("skills", vWarn, $skills.len & " skills, " & $missing &
+        " links missing", "work skill link"))
+  else:
+    result.add(check("skills", vOk, $skills.len & " linked across " &
+        $skillTargets().len & " targets"))
+
+proc backendChecks(probe: bool): seq[Check] =
+  let cfg = loadServer()
+  let vaultDir = dataRoot() / "vault"
+  if dirExists(vaultDir):
+    result.add(check("vault", vOk, vaultDir))
+  elif cfg.configured:
+    if probe:
+      try:
+        let found = cfg.request("GET", "/api/projects", timeout = 5)
+        result.add(check("server", vOk, cfg.host & " (" & $found.len & " projects)"))
+      except CatchableError as err:
+        result.add(check("server", vFail, cfg.host & ": " & err.msg,
+            "work server status"))
+    else:
+      result.add(check("server", vOk, cfg.host,
+          "work doctor --remote to probe"))
+  else:
+    result.add(check("backend", vWarn, "no git vault or work server configured",
+        "work init --git URL  or  work server login URL"))
+
 proc handleDoctor*(argsIn: seq[string]) =
   var args = argsIn
+  if popFlag(args, ["-h", "--help"]):
+    echo """Usage: work doctor [--machines|--remote] [--timeout MS]
+
+Check tools, git identity, vault/server backend, coding agent links, templates, and machines."""
+    return
   let probe = popFlag(args, ["--machines", "--remote"])
   let timeoutValue = popValue(args, ["--timeout"], "5000")
   rejectUnknownOptions(args)
@@ -178,6 +247,8 @@ proc handleDoctor*(argsIn: seq[string]) =
   checks.add(check("work", vOk, getAppFilename()))
   checks.add(toolChecks())
   checks.add(identityCheck())
+  checks.add(backendChecks(probe))
+  checks.add(agentChecks())
   checks.add(storeChecks())
   checks.add(templateChecks())
   checks.add(envCheck())

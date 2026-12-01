@@ -1,7 +1,7 @@
 ## `work skill` — the skills coding agents load, kept on the work server and linked into every
 ## agent's skills folder here.
 
-import std/[json, os, sequtils, sets, strutils, terminal]
+import std/[base64, json, os, sequtils, sets, strutils, terminal]
 
 import ../cliargs
 import ../server
@@ -34,6 +34,7 @@ On the work server (where skills are edited):
                               --path SUBPATH   subdirectory inside the repo to inspect
                               --name NAME      override the skill name (single skill only)
                               --no-pull        skip pulling and linking locally after pushing
+  update [NAME] [--no-pull]   refresh git-installed skill(s) from their recorded source
   remote                      every skill there
   show NAME                   a skill's files
   new NAME [DESCRIPTION...]   make one, starting with a SKILL.md
@@ -63,10 +64,9 @@ proc handleSkillInstall(argsIn: seq[string]; yes: bool) =
   requireArgs(args, 1,
       "work skill install SOURCE [--all] [--ref REF] [--path SUBPATH] [--name NAME]")
 
-  let server = loadServer()
-  if not server.configured:
+  if not backendConfigured():
     raise newException(ServerError,
-        "not logged in to a work server; run `work server login URL --token TOKEN`")
+        "not configured; run `work init --git URL` for a git vault or `work server login URL --token TOKEN`")
 
   let source = parseSkillSource(args[0], gitRef, subpath)
   var existing = initHashSet[string]()
@@ -126,7 +126,21 @@ proc handleSkillInstall(argsIn: seq[string]; yes: bool) =
       selected[0].name = sanitizeSkillName(nameOverride)
 
     for sk in selected:
-      let answer = pushBundleFiles("skills", sk.name, sk.baseDir, sk.relFiles)
+      var payload = bundlePayloadFiles(sk.baseDir, sk.relFiles)
+      if source.kind == sskGit:
+        let relSub = relativePath(sk.baseDir, repoDir, '/')
+        let origin = %*{
+          "url": source.url,
+          "ref": source.gitRef,
+          "subpath": (if relSub == ".": "" else: relSub),
+          "files": sk.relFiles,
+        }
+        payload["files"].add(%*{
+          "path": ".work-origin.json",
+          "mode": 0o644,
+          "data": base64.encode(origin.pretty() & "\n"),
+        })
+      let answer = api("/skills/" & enc(sk.name), "PUT", payload)
       let hash = answer{"hash"}.getStr()
       let shortHash = if hash.len >= 8: hash[0 ..< 8] else: hash
       let countText = $sk.relFiles.len
@@ -135,13 +149,80 @@ proc handleSkillInstall(argsIn: seq[string]; yes: bool) =
 
     success("Installed " & $selected.len &
         (if selected.len == 1: " skill" else: " skills") & " to " &
-        accent(server.host))
+        accent(backendHost()))
     if not noPull:
       discard pullBundles("skills")
       report(linkSkills())
   finally:
     if tmpDir.len > 0:
       removeDir(tmpDir)
+
+proc handleSkillUpdate(argsIn: seq[string]) =
+  var args = argsIn
+  let noPull = popFlag(args, ["--no-pull"])
+  rejectUnknownOptions(args)
+  if not backendConfigured():
+    raise newException(ServerError,
+        "not configured; run `work init --git URL` or `work server login URL`")
+
+  var targets: seq[string]
+  if args.len > 0:
+    targets = args
+  else:
+    for entry in listBundles("skills"):
+      targets.add(entry{"name"}.getStr())
+
+  var updated = 0
+  for name in targets:
+    let bundle = getBundle("skills", name)
+    var originNode: JsonNode = nil
+    for f in bundle["files"]:
+      if f["path"].getStr() == ".work-origin.json":
+        try:
+          originNode = parseJson(base64.decode(f["data"].getStr()))
+        except CatchableError:
+          discard
+        break
+    if originNode == nil:
+      if args.len > 0:
+        caution(name & " was not installed from a git source; skipped")
+      continue
+    let url = originNode{"url"}.getStr()
+    let gitRef = originNode{"ref"}.getStr()
+    let subpath = originNode{"subpath"}.getStr()
+    let src = parseSkillSource(url, gitRef, subpath)
+    let tmpDir = getTempDir() / ("work-skill-update-" & $getCurrentProcessId() &
+        "-" & name)
+    try:
+      notice("Updating " & accent(name) & " from " & url & "...")
+      cloneSkillRepo(src, tmpDir)
+      let skillDir = if subpath.len > 0: tmpDir / subpath else: tmpDir
+      if not dirExists(skillDir):
+        caution(name & ": subpath " & subpath & " missing in upstream")
+        continue
+      var rels: seq[string]
+      for f in collectFiles(skillDir):
+        rels.add(f.relPath)
+      var payload = bundlePayloadFiles(skillDir, rels)
+      let origin = %*{"url": url, "ref": gitRef, "subpath": subpath, "files": rels}
+      payload["files"].add(%*{
+        "path": ".work-origin.json",
+        "mode": 0o644,
+        "data": base64.encode(origin.pretty() & "\n"),
+      })
+      discard api("/skills/" & enc(name), "PUT", payload)
+      inc updated
+    finally:
+      removeDir(tmpDir)
+
+  if updated == 0:
+    notice("No git-installed skills updated")
+    return
+  success("Updated " & $updated & (if updated == 1: " skill" else: " skills") &
+      " on " & accent(backendHost()))
+  if not noPull:
+    discard pullBundles("skills")
+    report(linkSkills())
 
 proc handleSkill*(argsIn: seq[string]) =
   var args = argsIn
@@ -164,7 +245,7 @@ proc handleSkill*(argsIn: seq[string]) =
       let pulled = pullBundles("skills", force)
       if not quiet or pulled.changed + pulled.removed > 0:
         success("Skills from $1: $2 updated, $3 unchanged, $4 removed" % [
-            accent(loadServer().host), $pulled.changed, $pulled.kept,
+            accent(backendHost()), $pulled.changed, $pulled.kept,
                 $pulled.removed])
       report(linkSkills())
     of "link":
@@ -207,7 +288,7 @@ proc handleSkill*(argsIn: seq[string]) =
             discard pushBundle("skills", extractFilename(dir), dir)
             echo "  " & mute("↑ ") & extractFilename(dir)
             inc pushed
-        success($pushed & " skills pushed to " & accent(loadServer().host))
+        success($pushed & " skills pushed to " & accent(backendHost()))
       else:
         requireArgs(args, 2, "work skill push NAME DIR")
         if not fileExists(args[1] / "SKILL.md"):
@@ -217,6 +298,8 @@ proc handleSkill*(argsIn: seq[string]) =
           )[0 ..< 8]))
     of "install", "add", "import":
       handleSkillInstall(args, yes)
+    of "update", "refresh":
+      handleSkillUpdate(args)
     else:
       die("Unknown skill command: " & command, 2)
   except ServerError as error:

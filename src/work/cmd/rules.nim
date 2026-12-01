@@ -141,7 +141,7 @@ proc handleRules*(argsIn: seq[string]) =
         caution("Left " & path.replace(getHomeDir(), "~/") &
             " alone: it has other words in it; work rules push to make it the rules")
       if not quiet or pulled.wrote.len > 0:
-        success("Rules from " & accent(loadServer().host) & ": " &
+        success("Rules from " & accent(backendHost()) & ": " &
             $pulled.wrote.len & " written")
     of "list", "ls":
       let state = readState()

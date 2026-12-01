@@ -89,7 +89,7 @@ proc handleTemplate*(argsIn: seq[string]) =
     try:
       let pulled = pullTemplates(force)
       success("Templates from $1: $2 updated, $3 unchanged, $4 removed" % [
-          accent(loadServer().host), $pulled.changed, $pulled.kept,
+          accent(backendHost()), $pulled.changed, $pulled.kept,
               $pulled.removed])
     except ServerError as error:
       die(error.msg)
@@ -107,7 +107,7 @@ proc handleTemplate*(argsIn: seq[string]) =
             discard pushTemplate(extractFilename(dir), dir)
             echo "  " & mute("↑ ") & extractFilename(dir)
             inc pushed
-        success($pushed & " templates pushed to " & accent(loadServer().host))
+        success($pushed & " templates pushed to " & accent(backendHost()))
       else:
         requireArgs(args, 1, "work template push NAME [DIR]")
         let name = args[0]

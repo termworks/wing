@@ -92,6 +92,11 @@ proc describe(state: RepoState; verbose: bool): string =
 
 proc handleStatus*(argsIn: seq[string]) =
   var args = argsIn
+  if popFlag(args, ["-h", "--help"]):
+    echo """Usage: work status [--all] [--local] [--machine NAME] [--timeout MS]
+
+Show uncommitted, unpushed, or stashed work across registered projects."""
+    return
   let all = popFlag(args, ["-a", "--all"])
   let onMachine = popValue(args, ["-m", "--machine"])
   let localOnly = popFlag(args, ["--local"])

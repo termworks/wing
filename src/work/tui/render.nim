@@ -37,8 +37,9 @@ proc titleColor*(title: string): Color =
   of "Templates": cOk
   of "Skills": cOk
   of "Agents": cPrimary
+  of "Rules": cOk
   of "Docs": cTag
-  of "Sync": cTag
+  of "Sync", "Rsync": cTag
   else: cPrimary
 
 proc sectionIcon*(title: string): string =
@@ -49,8 +50,9 @@ proc sectionIcon*(title: string): string =
   of "Templates": "◇"
   of "Skills": "✦"
   of "Agents": "☺"
+  of "Rules": "✓"
   of "Docs": "▤"
-  of "Sync": "⇄"
+  of "Sync", "Rsync": "⇄"
   else: "•"
 
 proc dueText(due, state: string): string =
@@ -127,7 +129,12 @@ proc rowParts*(section: DashboardSection; row: seq[string]): tuple[
     result.desc = if linked.contains(' ') and linked.split(' ', 1)[1].len >
         0: "linked: " & linked.split(' ', 1)[1]
                   else: "not linked"
-  of "Sync":
+  of "Rules":
+    # [target, path]
+    result.right = "rules"
+    result.meta = if row.len > 1: dash(row[1]) else: "—"
+    result.desc = "written by work rules pull"
+  of "Sync", "Rsync":
     result.right = if row.len > 4: dash(row[4]) else: "—"
     result.meta = if row.len > 2: dash(row[2]) else: "—"
     result.desc = if row.len > 3: dash(row[3]) else: "—"
@@ -355,7 +362,7 @@ proc renderSnapshot*(data: DashboardData): string =
 proc helpText*(): string =
   """
 Navigation:
-  ←/→ or h/l, Tab     switch tabs (or 1-8)
+  ←/→ or h/l, Tab     switch tabs (or 1-9)
   ↑/↓ or j/k          move; PgUp/PgDn move faster
 
 Everywhere:
@@ -371,6 +378,6 @@ Everywhere:
 Tasks:
   s start · x done · o reopen
 
-Agents and Skills:
-  p pull from the work server and link into every agent
+Agents, Skills, Rules:
+  p pull / sync   ·   i (on Skills) install from git URL
 """

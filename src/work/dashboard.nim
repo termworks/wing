@@ -15,24 +15,21 @@ import ./types
 import ./util
 
 proc taskSection(server: var string; problem: var string): DashboardSection =
-  ## Every project's tasks, open ones first, from the work server.
-  ## Rows: [project, number, title, state, priority, plan, due, updated].
+  ## Every project's tasks, open ones first, from the vault or work server.
   result = DashboardSection(title: "Tasks", headers: @["Project", "#", "Task",
       "State", "Priority", "Plan", "Due"],
-
-empty: "Not logged in to a work server. Log in with: work server login URL")
-  let config = loadServer()
-  if not config.configured:
+      empty: "Not configured. Run `work init --git URL` or `work server login URL`")
+  if not backendConfigured():
     return
-  server = config.host
+  server = backendHost()
   result.empty = "Nothing to do. Add a task with a, or: work todo add TEXT"
   var tasks: JsonNode
   try:
     {.cast(gcsafe).}:
-      tasks = config.request("GET", "/api/tasks", timeout = 8)
+      tasks = api("/tasks")
   except CatchableError as error:
     problem = error.msg
-    result.empty = config.host & " did not answer: " & error.msg
+    result.empty = server & " did not answer: " & error.msg
     return
   var rows: seq[seq[string]]
   for state in ["doing", "todo", "done"]:
@@ -66,28 +63,25 @@ proc skillDescription(dir: string): string =
     discard
 
 proc docSection(): DashboardSection =
-  ## Every project's docs on the work server. Rows: [project, path, size, updated].
+  ## Every project's docs from the vault or work server.
   result = DashboardSection(title: "Docs", headers: @["Project", "File", "Size",
       "Updated"],
-
-empty: "No docs yet. Write some on a project's Docs tab, or: work doc edit notes.md")
-  let config = loadServer()
-  if not config.configured:
-    result.empty = "Not logged in to a work server. Log in with: work server login URL"
+      empty: "No docs yet. Write some on a project's Docs tab, or: work doc edit notes.md")
+  if not backendConfigured():
+    result.empty = "Not configured. Run `work init --git URL` or `work server login URL`"
     return
   try:
     {.cast(gcsafe).}:
-      for bundle in config.request("GET", "/api/docs", timeout = 8):
+      for bundle in api("/docs"):
         let project = bundle["name"].getStr()
-        let full = config.request("GET", "/api/docs/" & enc(project) &
-            "?meta=1", timeout = 8)
+        let full = api("/docs/" & enc(project) & "?meta=1")
         for f in full["files"]:
           let path = f["path"].getStr()
           if not path.endsWith(".keep"):
             result.rows.add(@[project, path, $f{"size"}.getInt(), full{
                 "updated"}.getStr()])
   except CatchableError as error:
-    result.empty = config.host & " did not answer: " & error.msg
+    result.empty = backendHost() & " did not answer: " & error.msg
 
 proc agentSection(): DashboardSection =
   ## Agents written here by `work agent pull`. Rows: [name, tools written for, description, notes].
@@ -104,6 +98,22 @@ empty: "No agents here yet. Pull them with p, or: work agent pull")
     let targets = agent{"targets"}.getElems().mapIt(it.getStr())
     result.rows.add(@[name, targets.join(" "), agent{"description"}.getStr(),
         $agent{"notes"}.getInt()])
+
+proc rulesSection(): DashboardSection =
+  ## Global and project rules written here by `work rules pull`. Rows: [target, path].
+  result = DashboardSection(title: "Rules", headers: @["Target", "Path"],
+      empty: "No rules here yet. Pull them with p, or: work rules pull")
+  var state: JsonNode
+  try:
+    state = parseFile(dataRoot() / "server" / "rules.json")
+  except CatchableError:
+    return
+  let home = getHomeDir()
+  if state{"files"} != nil and state["files"].kind == JObject:
+    for path, _ in state["files"]:
+      let shortPath = path.replace(home, "~/")
+      let label = extractFilename(parentDir(path))
+      result.rows.add(@[label, shortPath])
 
 proc skillSection(): DashboardSection =
   ## Skills pulled from the work server. Rows: [name, linked agents, description].
@@ -172,6 +182,7 @@ proc loadDashboardData*(): DashboardData =
   if localCount > 0:
     machineRows.add(@["local", "-", "-", $localCount, "this machine"])
 
+  var server, problem: string
   result = DashboardData(
     dataDir: dataRoot(),
     sections: @[
@@ -186,42 +197,41 @@ proc loadDashboardData*(): DashboardData =
           noneIfEmpty(it.language)
     ])
   ),
+      taskSection(server, problem),
+      docSection(),
+      agentSection(),
+      skillSection(),
+      rulesSection(),
+      DashboardSection(
+        title: "Templates",
+        empty: "No templates yet. Add one with: work template add NAME --description DESC --path PATH",
+        headers: @["Name", "Description", "Path", "Language"],
+        rows: templates.mapIt(@[
+          it.name,
+          it.description,
+          it.path,
+          noneIfEmpty(it.language)
+    ])
+  ),
       DashboardSection(
         title: "Machines",
         empty: "No machines yet. Add one with: work machine add NAME IP[:PORT][:IFACE]",
         headers: @["Name", "User", "Addresses", "Projects", "OS"],
         rows: machineRows
-  ),
-  DashboardSection(
-    title: "Templates",
-    empty: "No templates yet. Add one with: work template add NAME --description DESC --path PATH",
-    headers: @["Name", "Description", "Path", "Language"],
-    rows: templates.mapIt(@[
-      it.name,
-      it.description,
-      it.path,
-      noneIfEmpty(it.language)
-    ])
-  ),
-  DashboardSection(
-    title: "Sync",
-    empty: "No sync targets. Add one with: work sync add NAME --project P --machine M --remote PATH",
-    headers: @["Name", "Project", "Machine", "Remote", "Direction"],
-    rows: parseSyncs(ensureSyncsFile()).mapIt(@[
-      it.name,
-      it.project,
-      it.machine,
-      it.remotePath,
-      it.direction
-    ])
+    ),
+    DashboardSection(
+      title: "Rsync",
+      empty: "No rsync targets. Add one with: work rsync add NAME --project P --machine M --remote PATH",
+      headers: @["Name", "Project", "Machine", "Remote", "Direction"],
+      rows: parseSyncs(ensureSyncsFile()).mapIt(@[
+        it.name,
+        it.project,
+        it.machine,
+        it.remotePath,
+        it.direction
+      ])
+    )
+  ],
+    server: server,
+    serverError: problem,
   )
-  ]
-  )
-  # The work server's tabs: tasks beside the projects they belong to, skills beside templates.
-  var server, problem: string
-  result.sections.insert(taskSection(server, problem), 1)
-  result.sections.insert(docSection(), 2)
-  result.sections.insert(agentSection(), 5)
-  result.sections.insert(skillSection(), 6)
-  result.server = server
-  result.serverError = problem

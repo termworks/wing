@@ -41,11 +41,10 @@ proc resolveMachineTarget*(machine, iface: string): tuple[ok: bool; user,
 
 proc showSyncHelp*() =
   echo """
-Usage: work sync <COMMAND>
+Usage: work rsync <COMMAND>
 
 Synchronize a registered project with a directory on a remote machine over SSH.
-Runs rsync over SSH, reusing the machine's ControlMaster socket (the same one
-work machine connect / check --ssh use), so one connection is shared.
+Runs rsync over SSH, reusing the machine's ControlMaster socket.
 
 Commands:
   project SOURCE DEST [--to PATH] [--delete] [--dry-run] [--register]
@@ -79,6 +78,11 @@ run options:
   --delete              enable mirror deletes for this run
   --direction push|pull override the stored direction
 """
+
+proc handleSync*(argsIn: seq[string])
+
+proc handleRsync*(argsIn: seq[string]) =
+  handleSync(argsIn)
 
 proc handleSync*(argsIn: seq[string]) =
   var args = argsIn

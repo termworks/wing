@@ -7,9 +7,12 @@ import ../util
 
 proc handleCompletions*(argsIn: seq[string]) =
   var args = argsIn
+  if args.len == 0 or popFlag(args, ["-h", "--help"]):
+    echo "Usage: work completions bash|zsh|fish"
+    return
   rejectUnknownOptions(args)
   requireArgs(args, 1, "work completions bash|zsh|fish")
-  let commands = "new todo plan doc search rules agent skill server project machine template env sync init data completions tui help"
+  let commands = "new project template todo plan doc search status where agent skill rules machine ssh rsync env sync server tui doctor init data completions help"
   case args[0]
   of "bash":
     echo "complete -W '" & commands & "' work"

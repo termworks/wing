@@ -59,10 +59,12 @@ proc runInteractive(machine: Machine; host: Host; directory, command: string;
 
 proc handleSsh*(argsIn: seq[string]) =
   ## `work ssh lab`, `work ssh api`, `work ssh lab:api`, `work ssh lab -- uptime`.
-  ##
-  ## One argument, and it may be a machine or a project: those are the two things anyone means by
-  ## "ssh into it", and asking which one it was is a question work can answer by looking.
   var args = argsIn
+  if args.len == 0 or popFlag(args, ["-h", "--help"]):
+    echo """Usage: work ssh NAME [--project|--machine] [--interface IFACE] [--cd DIR] [--dry-run] [-- COMMAND]
+
+Open a shell on a registered machine or inside a registered project wherever it lives."""
+    return
   let dryRun = popFlag(args, ["--dry-run", "--print-command"])
   let iface = popValue(args, ["-i", "--interface"])
   let asMachine = popFlag(args, ["-m", "--machine"])
@@ -138,9 +140,13 @@ proc handleSsh*(argsIn: seq[string]) =
   runInteractive(machine, host, directory, command, dryRun)
 
 proc handleWhere*(argsIn: seq[string]) =
-  ## `work where NAME` — the one line a shell function needs: `cd "$(work where api)"` when it is
-  ## local, and the ssh command when it is not. Printing is the point; nothing is entered.
+  ## `work where NAME` — local path or ssh command for a project.
   var args = argsIn
+  if args.len == 0 or popFlag(args, ["-h", "--help"]):
+    echo """Usage: work where PROJECT
+
+Print the local path of a project, or the ssh command that reaches it."""
+    return
   rejectUnknownOptions(args)
   requireArgs(args, 1, "work where PROJECT")
   let projects = parseProjects(ensureProjectsFile())
