@@ -290,9 +290,26 @@ proc pullIfStale*(maxAge = 600) =
     stderr.writeLine("work: templates not refreshed from " & config.host &
         ": " & error.msg)
 
+proc bundlePayloadFiles*(dir: string; relFiles: openArray[string]): JsonNode =
+  ## Selected files under a bundle folder, encoded for the server API.
+  var files = newJArray()
+  for rel in relFiles:
+    let clean = rel.replace('\\', '/').strip(chars = {'/'})
+    if clean.len == 0 or ".." in clean.split('/'):
+      continue
+    let full = dir / clean
+    if symlinkExists(full) or not fileExists(full):
+      continue
+    var mode = 0o644
+    if fpUserExec in getFilePermissions(full):
+      mode = 0o755
+    files.add(%*{"path": clean, "mode": mode, "data": base64.encode(
+        readFile(full))})
+  %*{"files": files}
+
 proc templatePayload*(dir: string): JsonNode =
   ## Every file under a template or skill folder, as the server stores them.
-  var files = newJArray()
+  var rels: seq[string]
   for rel in walkDirRec(dir, relative = true, skipSpecial = true):
     let full = dir / rel
     if symlinkExists(full):
@@ -300,15 +317,15 @@ proc templatePayload*(dir: string): JsonNode =
     let parts = rel.split(DirSep)
     if ".git" in parts:
       continue
-    var mode = 0o644
-    if fpUserExec in getFilePermissions(full):
-      mode = 0o755
-    files.add(%*{"path": parts.join("/"), "mode": mode, "data": base64.encode(
-        readFile(full))})
-  %*{"files": files}
+    rels.add(parts.join("/"))
+  bundlePayloadFiles(dir, rels)
 
 proc pushBundle*(plural, name, dir: string): JsonNode =
   api("/" & plural & "/" & enc(name), "PUT", templatePayload(dir))
+
+proc pushBundleFiles*(plural, name, dir: string;
+    relFiles: openArray[string]): JsonNode =
+  api("/" & plural & "/" & enc(name), "PUT", bundlePayloadFiles(dir, relFiles))
 
 proc pushTemplate*(name, dir: string): JsonNode =
   pushBundle("templates", name, dir)

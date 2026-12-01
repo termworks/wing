@@ -110,7 +110,7 @@ proc startAddForm*(m: WorkApp; section: DashboardSection) =
         if row.len > 0: "@" & row[0] & " " else: "@")
   of "Skills":
     m.showOverlay("Add a skill",
-        "Make one on the work server's Skills tab, or:\n  work skill new NAME DESCRIPTION\n  work skill edit NAME\nthen p to pull it here.")
+        "Import from git on the work server's Skills tab, or:\n  work skill install https://github.com/owner/repo\n  work skill new NAME DESCRIPTION\n  work skill edit NAME\nthen p to pull it here.")
   of "Docs":
     m.showOverlay("Add a doc",
         "Write one on a project's Docs tab on the work server, or in a project:\n  work doc edit notes.md\n  work doc add ./design.png")
