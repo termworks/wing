@@ -114,6 +114,7 @@ block cloneLocalGitRepo:
   doAssert found.len == 1 and found[0].name == "alpha"
 
 block pickerTreeSelectionAndSubfolders:
+  # Single skill: auto-expanded in pmSkills, no unrelated repo files shown.
   let repo = scratch / "repo-standard"
   let discovered = discoverSkills(repo, "diagram-design")
   let repoFiles = collectFiles(repo)
@@ -121,51 +122,56 @@ block pickerTreeSelectionAndSubfolders:
       discovered, repoFiles)
 
   doAssert picker.mode == pmSkills
-  doAssert picker.visibleRows().len == 1
-  doAssert picker.resolveSelections().len == 1
-  doAssert picker.resolveSelections()[0].relFiles.len == 3
-
-  # Expand skill, navigate to scripts/ subfolder, and uncheck it.
-  picker.expandOrDescend()
-  let rowsAfterExpand = picker.visibleRows()
-  doAssert rowsAfterExpand.len == 4 # skill, references/, scripts/, SKILL.md
+  let rows = picker.visibleRows()
+  doAssert rows.len == 4 # skill (auto-expanded), references/, scripts/, SKILL.md
   var scriptsIdx = -1
-  for i, r in rowsAfterExpand:
+  for i, r in rows:
     if r.node.isDir and r.node.name == "scripts":
       scriptsIdx = i
   doAssert scriptsIdx > 0
   picker.cursor = scriptsIdx
   picker.toggleCurrent()
-  doAssert rowsAfterExpand[0].node.checkState() == csPartial
+  doAssert rows[0].node.checkState() == csPartial
 
   let partial = picker.resolveSelections()
   doAssert partial.len == 1
   doAssert partial[0].name == "diagram-design"
   doAssert partial[0].relFiles == @["SKILL.md", "references/style.md"]
 
-  # Switch to Full repo mode and additionally check commands/ folder.
-  picker.switchMode()
-  doAssert picker.mode == pmRepo
-  let repoRows = picker.visibleRows()
-  var cmdIdx = -1
-  for i, r in repoRows:
-    if r.node.isDir and r.node.name == "commands":
-      cmdIdx = i
-  doAssert cmdIdx >= 0
-  picker.cursor = cmdIdx
-  picker.toggleCurrent()
-
-  let combined = picker.resolveSelections()
-  doAssert combined.len == 2
-  doAssert combined[0].name == "diagram-design"
-  doAssert combined[0].relFiles == @["SKILL.md", "references/style.md"]
-  doAssert combined[1].name == "commands"
-  doAssert combined[1].relFiles == @["doctor.md"]
-
-  # Ensure rendering works without crashing.
   let viewText = picker.renderPickerBody()
   doAssert "skill install" in viewText
-  doAssert "2 skills" in viewText
+  doAssert "Full repo" notin viewText
+
+  # Multiple skills in skills/: listed together, collapsed by default, multi-select works.
+  let multi = scratch / "repo-multi"
+  createDir(multi / "skills" / "alpha")
+  createDir(multi / "skills" / "beta")
+  writeFile(multi / "skills" / "alpha" / "SKILL.md", "---\nname: alpha\n---\n")
+  writeFile(multi / "skills" / "beta" / "SKILL.md", "---\nname: beta\n---\n")
+  let multiFound = discoverSkills(multi, "multi")
+  let multiPicker = buildPickerModel("multi", multi, "multi",
+      multiFound, collectFiles(multi))
+  doAssert multiPicker.mode == pmSkills
+  doAssert multiPicker.visibleRows().len == 2
+  doAssert multiPicker.resolveSelections().len == 2
+  multiPicker.toggleCurrent()
+  doAssert multiPicker.resolveSelections().len == 1
+  doAssert multiPicker.resolveSelections()[0].name == "beta"
+
+  # No skills found: falls back to full repo directory tree.
+  let plain = scratch / "repo-plain"
+  createDir(plain / "commands")
+  createDir(plain / "prompts")
+  writeFile(plain / "commands" / "doctor.md", "# Doctor\n")
+  writeFile(plain / "prompts" / "review.md", "# Review\n")
+  let plainPicker = buildPickerModel("plain", plain, "plain",
+      discoverSkills(plain, "plain"), collectFiles(plain))
+  doAssert plainPicker.mode == pmRepo
+  doAssert plainPicker.resolveSelections().len == 0
+  plainPicker.toggleAll()
+  let plainSel = plainPicker.resolveSelections()
+  doAssert plainSel.len == 2
+  doAssert plainSel[0].name == "commands" and plainSel[1].name == "prompts"
 
 block bundlePayloadSubset:
   let dir = scratch / "repo-standard" / "skills" / "diagram-design"

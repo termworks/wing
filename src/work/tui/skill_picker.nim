@@ -172,6 +172,7 @@ proc buildPickerModel*(sourceLabel, repoDir, repoName: string;
   let skillsRoot = TreeNode(name: "", isDir: true, expanded: true)
   var initialSelected = initHashSet[string]()
 
+  let autoExpand = discovered.len == 1
   for sk in discovered:
     let skNode = TreeNode(
       name: sk.name,
@@ -181,7 +182,7 @@ proc buildPickerModel*(sourceLabel, repoDir, repoName: string;
       skillName: sk.name,
       skillDesc: sk.description,
       existsOnServer: sk.existsOnServer,
-      expanded: false,
+      expanded: autoExpand,
       parent: skillsRoot,
     )
     for f in sk.files:
@@ -458,8 +459,6 @@ method update(m: SkillPickerModel; msg: Msg): (Model, Cmd) =
       m.collapseOrAscend()
     elif key.matchString("a", "A"):
       m.toggleAll()
-    elif key.matchString("t", "T", "tab"):
-      m.switchMode()
     elif key.matchString("/"):
       m.filtering = true
 
@@ -475,18 +474,13 @@ proc renderPickerBody*(m: SkillPickerModel): string =
           16, innerWidth - 20), "…"))
   lines.add(title)
 
-  let skillsTab =
+  var modeLine =
     if m.mode == pmSkills:
       newStyle().background(cPrimary).foreground(extendedColor(16)).bold.render(
           " Skills (" & $m.discovered.len & ") ")
     else:
-      newStyle().foreground(cMuted).render(" Skills (" & $m.discovered.len & ") ")
-  let repoTab =
-    if m.mode == pmRepo:
-      newStyle().background(cPrimary).foreground(extendedColor(16)).bold.render(" Full repo ")
-    else:
-      newStyle().foreground(cMuted).render(" Full repo ")
-  var modeLine = skillsTab & "  " & repoTab
+      newStyle().background(cWarn).foreground(extendedColor(16)).bold.render(
+          " Repository files (no skills/ found) ")
   if m.filtering or m.filter.len > 0:
     modeLine.add("   " & newStyle().foreground(cTag).render("/ " & m.filter &
         (if m.filtering: "_" else: "")))
@@ -496,7 +490,7 @@ proc renderPickerBody*(m: SkillPickerModel): string =
   let rows = m.visibleRows()
   let bodyRows = max(3, m.height - 9)
   if rows.len == 0:
-    lines.add(newStyle().foreground(cMuted).render("  No matching entries. Press Tab for full repo tree."))
+    lines.add(newStyle().foreground(cMuted).render("  No matching entries."))
   else:
     let endIdx = min(rows.len, m.scroll + bodyRows)
     for idx in m.scroll ..< endIdx:
@@ -580,7 +574,7 @@ proc renderPickerBody*(m: SkillPickerModel): string =
               innerWidth - 28), "…"))
   lines.add(summary)
 
-  let help = "Space toggle  ←/→ fold  a all/none  Tab skills/repo  / filter  Enter install  q cancel"
+  let help = "Space toggle  ←/→ fold  a all/none  / filter  Enter install  q cancel"
   lines.add(newStyle().foreground(cMuted).render(truncate(help, innerWidth, "…")))
   lines.join("\n")
 
