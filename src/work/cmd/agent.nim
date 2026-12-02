@@ -167,7 +167,7 @@ proc handleAgent*(argsIn: seq[string]) =
             discard pushBundle("agents", extractFilename(dir), dir)
             echo "  " & mute("↑ ") & extractFilename(dir)
             inc pushed
-        success($pushed & " agents pushed to " & accent(loadServer().host))
+        success($pushed & " agents pushed to " & accent(backendHost()))
       else:
         requireArgs(args, 2, "work agent push NAME DIR")
         if not fileExists(args[1] / "AGENT.md"):

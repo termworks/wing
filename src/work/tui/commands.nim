@@ -8,7 +8,7 @@ import ./model
 proc runCliCommand*(commandInput: string): CommandResult =
   var command = commandInput.strip()
   if command.startsWith("work "):
-    command = command[3 .. ^1].strip()
+    command = command[5 .. ^1].strip()
   if command.len == 0:
     return CommandResult(code: 1, output: "Empty command")
 
@@ -58,8 +58,10 @@ proc infoCommand*(section: DashboardSection; row: seq[string]): string =
   of "Docs":
     if row.len < 2: "" else: "doc show " & quoteShell(row[1]) & " --project " &
         quoteShell(row[0])
-  of "Sync":
-    "sync info " & quoteShell(row[0])
+  of "Rules":
+    "rules show"
+  of "Sync", "Rsync":
+    "rsync info " & quoteShell(row[0])
   else:
     ""
 
@@ -89,7 +91,7 @@ proc deleteCommand*(section: DashboardSection; row: seq[string]): string =
   of "Docs":
     if row.len < 2: "" else: "doc rm " & quoteShell(row[1]) & " --project " &
         quoteShell(row[0])
-  of "Sync":
-    "sync remove " & quoteShell(row[0])
+  of "Sync", "Rsync":
+    "rsync remove " & quoteShell(row[0])
   else:
     ""

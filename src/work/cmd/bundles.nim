@@ -20,7 +20,7 @@ proc starterFor(kind: BundleKind; name, description: string): string =
 
 proc remoteList*(kind: BundleKind) =
   let found = listBundles(kind.plural)
-  echo heading(kind.plural.capitalizeAscii() & " on " & loadServer().host, $found.len)
+  echo heading(kind.plural.capitalizeAscii() & " on " & backendHost(), $found.len)
   var rows: seq[seq[string]]
   for b in found:
     rows.add(@[b["name"].getStr(), $b["files"].getInt(), mute(ago(b["updated"].getStr())),
@@ -33,7 +33,7 @@ proc remoteShow*(kind: BundleKind; name: string) =
   let b = getBundle(kind.plural, name)
   echo ""
   echo "  " & accent("◆ ") & strong(name) & "  " & mute(kind.noun & " on " &
-      loadServer().host)
+      backendHost())
   if b["description"].getStr().len > 0:
     echo "  " & b["description"].getStr()
   echo ""
@@ -64,7 +64,7 @@ proc remoteNew*(kind: BundleKind; name, description: string) =
 
 proc remoteRemove*(kind: BundleKind; name: string; yes: bool) =
   if not yes:
-    let host = loadServer().host
+    let host = backendHost()
     let question = "Delete the $1 $2 from $3 for every machine? [y/N] " % [
         kind.noun, strong(name), host]
     stdout.write(warning("? ") & question)
@@ -99,7 +99,7 @@ proc remoteEdit*(kind: BundleKind; name, file: string) =
     notice("No change to " & rel)
   else:
     discard pushBundle(kind.plural, name, dir)
-    success("Saved " & accent(name & "/" & rel) & " to " & loadServer().host)
+    success("Saved " & accent(name & "/" & rel) & " to " & backendHost())
   removeDir(parentDir(dir))
 
 proc bundleCommand*(kind: BundleKind; command: string; args: seq[string];

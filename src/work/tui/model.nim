@@ -62,6 +62,7 @@ type
     promptTemplateLanguage
     promptTemplateFramework
     promptTaskAdd
+    promptSkillInstall
 
   WorkApp* = ref object of Model
     data*: DashboardData

@@ -45,7 +45,9 @@ doAssert importedProject.contains("Project: demo")
 discard checked(workImport & "data import " & quoteShell(exportPath) & " --merge")
 
 let completions = checked(work & "completions bash")
-doAssert completions.contains("project machine")
+doAssert completions.contains("project")
+doAssert completions.contains("machine")
+doAssert completions.contains("rsync")
 doAssert not completions.contains("workspace")
 doAssert completions.contains("data")
 

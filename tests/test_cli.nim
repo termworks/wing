@@ -18,9 +18,27 @@ let work = work(envPrefix)
 
 doAssert checked(work & "--version").strip() == packageVersion()
 let help = checked(work & "--help")
-doAssert help.contains("Main commands:")
-doAssert help.contains("Other commands:")
+doAssert help.contains("Projects:")
+doAssert help.contains("Agents:")
+doAssert help.contains("Machines:")
+doAssert help.contains("System:")
 doAssert help.contains("data")
+
+# Per-command help works with both `<cmd> -h` and `help <cmd>`.
+let skillHelp = checked(work & "skill -h")
+doAssert skillHelp.contains("work skill") and skillHelp.contains(
+    "install SOURCE"), skillHelp
+let skillHelp2 = checked(work & "help skill")
+doAssert skillHelp2.contains("work skill") and skillHelp2.contains(
+    "update [NAME]"), skillHelp2
+let agentHelp = checked(work & "agent --help")
+doAssert agentHelp.contains("work agent"), agentHelp
+let todoHelp = checked(work & "todo -h")
+doAssert todoHelp.contains("work todo"), todoHelp
+let rsyncHelp = checked(work & "rsync -h")
+doAssert rsyncHelp.contains("Usage: work rsync"), rsyncHelp
+let syncHelp = checked(work & "sync -h")
+doAssert syncHelp.contains("work sync"), syncHelp
 let tuiSnapshot = checked(work & "tui --snapshot")
 doAssert tuiSnapshot.contains("work tui")
 doAssert tuiSnapshot.contains("Projects:")

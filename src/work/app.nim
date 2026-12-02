@@ -1,8 +1,7 @@
 ## Argument dispatch for the work CLI.
 
-import std/os
+import std/[os, strutils]
 
-import ./cliargs
 import ./help
 import ./meta
 import ./util
@@ -24,31 +23,12 @@ import ./cmd/rules
 import ./cmd/search
 import ./cmd/skill
 import ./cmd/sync
+import ./cmd/vault_sync
 import "./cmd/template"
 import ./cmd/todo
 
-proc main*() =
-  var args = commandLineParams()
-  if args.len == 0:
-    showHelp()
-    return
-  if popFlag(args, ["-h", "--help"]):
-    showHelp()
-    return
-  if popFlag(args, ["-V", "--version"]):
-    echo Version
-    return
-  if popFlag(args, ["--about"]):
-    echo About
-    return
-  if args.len > 0 and args[0] == "help":
-    args.delete(0)
-    handleHelpCommand(args)
-    return
-
-  requireArgs(args, 1, "work <COMMAND>")
-  let command = args[0]
-  args.delete(0)
+proc dispatchCommand(command: string; argsIn: seq[string]) =
+  var args = argsIn
   case command
   of "new", "create":
     handleNew(args)
@@ -78,8 +58,13 @@ proc main*() =
     handleTemplate(args)
   of "env", "e":
     handleEnv(args)
+  of "rsync":
+    handleRsync(args)
   of "sync", "s":
-    handleSync(args)
+    handleUnifiedSync(args)
+  of "pull":
+    args.insert("--pull", 0)
+    handleUnifiedSync(args)
   of "init", "initialize":
     handleInit(args)
   of "doctor", "check", "diagnose":
@@ -96,3 +81,32 @@ proc main*() =
     handleCompletions(args)
   else:
     die("Unknown command: " & command, 2)
+
+proc main*() =
+  var args = commandLineParams()
+  if args.len == 0:
+    showHelp()
+    return
+  if args[0] in ["-h", "--help"]:
+    showHelp()
+    return
+  if args[0] in ["-V", "--version"]:
+    echo Version
+    return
+  if args[0] == "--about":
+    echo About
+    return
+  if args[0] == "help":
+    args.delete(0)
+    if args.len == 0 or args[0].startsWith("-"):
+      handleHelpCommand(args)
+      return
+    let target = args[0]
+    args.delete(0)
+    args.add("--help")
+    dispatchCommand(target, args)
+    return
+
+  let command = args[0]
+  args.delete(0)
+  dispatchCommand(command, args)

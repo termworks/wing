@@ -21,13 +21,13 @@ Options:
   --command COMMAND  Run a work command through the TUI command runner
   -h, --help         Print help information
 
-Tabs: Projects, Tasks, Docs, Machines, Templates, Agents, Skills, Sync. Tasks, Docs, Agents and Skills come from the
-work server (work server login URL).
+Tabs: Projects, Tasks, Docs, Agents, Skills, Rules, Templates, Machines, Rsync.
 
 Keys:
-  Left/Right, h/l, Tab, 1-6   Switch tabs
+  Left/Right, h/l, Tab, 1-9   Switch tabs
   s / x / o                   On Tasks: start, done, reopen the selected task
-  p                           On Agents and Skills: pull from the work server
+  p                           On Agents, Skills, Rules: pull / sync
+  i                           On Skills: install from a git URL
   Up/Down, j/k                Move selection
   PageUp/PageDown             Move faster
   /                           Filter current view
@@ -109,17 +109,19 @@ proc startAddForm*(m: WorkApp; section: DashboardSection) =
     m.showPrompt(promptTaskAdd, "New task · @project text +plan !high",
         if row.len > 0: "@" & row[0] & " " else: "@")
   of "Skills":
-    m.showOverlay("Add a skill",
-        "Make one on the work server's Skills tab, or:\n  work skill new NAME DESCRIPTION\n  work skill edit NAME\nthen p to pull it here.")
+    m.showPrompt(promptSkillInstall, "Install skill · git URL or owner/repo", "")
   of "Docs":
     m.showOverlay("Add a doc",
-        "Write one on a project's Docs tab on the work server, or in a project:\n  work doc edit notes.md\n  work doc add ./design.png")
+        "Write one on a project's Docs tab, or in a project:\n  work doc edit notes.md\n  work doc add ./design.png")
   of "Agents":
     m.showOverlay("Add an agent",
-        "Make one on the work server's Agents tab (its form sets the role, model, skills\nand tool rules), or:\n  work agent new NAME ROLE\n  work agent edit NAME\nthen p to write it for every coding tool here.")
-  of "Sync":
-    m.showOverlay("Add sync target",
-        "Use the CLI — sync targets need several fields:\n  work sync add NAME --project P --machine M --remote PATH")
+        "Make one on the Agents tab, or:\n  work agent new NAME ROLE\n  work agent edit NAME\nthen p to write it for every coding tool here.")
+  of "Rules":
+    m.showOverlay("Rules",
+        "Edit standing instructions:\n  work rules edit\n  work rules edit --project NAME\nthen p to write them for every coding tool here.")
+  of "Sync", "Rsync":
+    m.showOverlay("Add rsync target",
+        "Use the CLI — rsync targets need several fields:\n  work rsync add NAME --project P --machine M --remote PATH")
   else:
     m.showOverlay("Validation", "Unsupported form section: " & section.title)
 
@@ -221,6 +223,11 @@ proc acceptPrompt*(m: WorkApp; value: string) =
       let project = quoteShell(words[0][1 .. ^1])
       let text = quoteShell(words[1 .. ^1].join(" "))
       m.runAndOverlay("todo add --project $1 $2" % [project, text], "New task")
+  of promptSkillInstall:
+    if v.len == 0:
+      m.mode = modeDashboard
+    else:
+      m.runAndOverlay("skill install --all " & quoteShell(v), "Skill install")
   of promptNone:
     m.mode = modeDashboard
 
@@ -342,9 +349,17 @@ method update(m: WorkApp; msg: Msg): (Model, Cmd) =
         m.runQuietly(taskCommand(currentSection(m.data, m.state), selectedRow(
             m.data, m.state), action))
       elif key.matchString("p", "P") and currentSection(m.data,
-          m.state).title in ["Skills", "Agents"]:
+          m.state).title in ["Skills", "Agents", "Rules"]:
         let title = currentSection(m.data, m.state).title
-        m.runQuietly(if title == "Skills": "skill pull" else: "agent pull")
+        let cmd =
+          if title == "Skills": "skill pull"
+          elif title == "Agents": "agent pull"
+          else: "rules pull"
+        m.runQuietly(cmd)
+      elif key.matchString("i", "I") and currentSection(m.data,
+          m.state).title == "Skills":
+        m.showPrompt(promptSkillInstall,
+            "Install skill · git URL or owner/repo", "")
       elif key.matchString("s", "S"):
         # The TUI cannot hand its terminal to ssh, so this shows the command instead of pretending
         # to run it -- copyable, and honest about which machine it would reach.

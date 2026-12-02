@@ -3,70 +3,75 @@
 work
 ====
 
-`work` keeps track of your projects, their tasks, and the machines they live on.
-On its own it manages local projects, templates, machines and environments; logged in to a
-work server (such as work.bresilla.com) it also carries tasks, plans, docs, and everything your
-coding agents read: skills, agent profiles and rules.
+`work` keeps track of your projects, their tasks and docs, your coding agents, and the machines
+they live on. Everything lives in a plain **Files + Git vault** (no database, no domain needed),
+or behind a `work` web server (such as `work.bresilla.com`) backed by the same Git vault.
 
-`work` alone opens the dashboard. The full guide is in [the book](book/src/SUMMARY.md).
+`work` alone opens the dashboard. Run `work <cmd> -h` or `work help <cmd>` for any command.
+The full guide is in [the book](book/src/SUMMARY.md).
 
-## What it does
+## Hierarchy
 
-| Area | Commands | What for |
+| Pillar | Commands | What for |
 | --- | --- | --- |
-| Projects | `new` `project` `status` `where` | make, register, clone and find projects; what is uncommitted or unpushed |
-| Tasks | `todo` `plan` | per-project tasks and plans on the server, linked to git issues |
-| Docs | `doc` `search` | each project's notes and designs; search everything on the server |
-| Agents | `skill` `agent` `rules` | one set of skills, agent profiles and rules for every coding tool |
-| Templates | `template` | project templates, edited on the server, written in Lua |
-| Machines | `machine` `ssh` `sync` `env` | ssh hosts, a shell in any project anywhere, rsync, `.envrc` |
-| Data | `data` `doctor` `init` | backup and restore, check the setup |
+| **Projects** | `new` `project` `template` `todo` `plan` `doc` `search` `status` `where` | create, register, track tasks/plans/docs, search, and check git status everywhere |
+| **Agents** | `agent` `skill` `rules` | one set of skills, agent profiles, and rules for Claude, Codex, OpenCode, Gemini/Antigravity, and Muse |
+| **Machines** | `machine` `ssh` `rsync` `env` | SSH hosts, a shell in any project anywhere, SSH file copy, `.envrc` hook |
+| **System** | `sync` `server` `tui` `doctor` `init` `data` `completions` | sync the Git vault or server, apply agent files, dashboard, diagnostics |
 
-## Server
+## Quick start (Git vault — no server required)
+
+```sh
+work init --git git@github.com:you/my-work.git   # or: work init --vault (local only)
+work todo add fix the release +v1 !high
+work skill install https://github.com/cathrynlavery/diagram-design
+work sync                                        # git pull/push + link skills + render agents & rules
+```
+
+## Using a work server (optional)
 
 ```sh
 work server login https://work.bresilla.com --token work_…
-work server sync                   # register every project this machine knows
-work search zebrafish              # projects, tasks, plans and every file on the server
+work sync                                        # register projects + pull templates, skills, agents, rules
+work search zebrafish                            # projects, tasks, plans, docs, skills, agents
 ```
 
-## Tasks and plans
+## Projects, tasks, and plans
 
-Every task and plan belongs to one project: the one you are in, or `--project NAME`.
-
-```sh
-work todo add fix the release +1 !high
-work todo start 3 && work todo done 3
-work todo import                   # a task for every open issue on the git host
-work plan add first release
-work plan show 1
-```
-
-## Skills, agents and rules
-
-Written once on the server, installed into every coding tool on the machine: Claude Code,
-Codex, OpenCode, Gemini/Antigravity and Muse.
+Every task, plan, and doc belongs to one project: the one you are in, or `--project NAME`.
 
 ```sh
-work skill pull                    # skills, linked into ~/.claude/skills, ~/.codex/skills, ~/.agents/skills
-work agent pull --notes            # agent profiles in each tool's own format
-work rules pull                    # global rules for each tool; a project's go into its AGENTS.md
-```
-
-An agent profile is one `AGENT.md` with a role, skills, a model and tool rules (`allow`, `ask`,
-`deny`); where a tool cannot express a rule, the stricter reading wins. `AGENTS.md` is the only
-file work ever writes into a project.
-
-## Projects and machines
-
-```sh
-work new rust ~/code/thing --repo --owner termworks   # template, git repo, registry, server
+work new rust ~/code/thing --repo --owner termworks
 work project discover ~/code --depth 2
-work status                        # every project with uncommitted or unpushed work
+work status
+work plan add first-release
+work todo add ship binary +first-release !high
+work todo start 1 && work todo done 1
+work doc edit design.md
+```
+
+## Agents, skills, and rules
+
+Written once in the vault (or on the server), applied into every installed coding tool:
+Claude Code, Codex, OpenCode, Gemini/Antigravity, and Muse.
+
+```sh
+work skill install https://github.com/owner/repo # checks skills/, interactive folder/subfolder tree picker
+work skill update                                # refresh git-installed skills from upstream
+work agent new reviewer Reviews diffs safely     # AGENT.md -> native format per tool
+work rules edit                                  # global rules; project rules go into AGENTS.md
+work sync                                        # sync and apply everything locally
+```
+
+`AGENTS.md` is the only file `work` ever writes into a project repository.
+
+## Machines
+
+```sh
 work machine add lab 127.0.0.1:22:local --username "$USER"
-work ssh thing                     # a shell in that project, on whichever machine has it
-work sync add thing-lab --project thing --machine lab --remote /srv/thing
-eval "$(work env hook bash)"       # load each project's .envrc
+work ssh thing                                   # shell in that project, on whichever machine has it
+work rsync add thing-lab --project thing --machine lab --remote /srv/thing
+eval "$(work env hook bash)"                     # load each project's .envrc
 ```
 
 ## Install
@@ -81,13 +86,11 @@ From a flake: `inputs.work.url = "github:termworks/work/v0.11.0"`.
 
 ## Development
 
-Nim, in a Nix dev shell:
-
 ```sh
 nix develop --impure     # or: direnv allow
-make build               # ./work
-make test
-make verify              # the full local gate
+oslo make build          # static musl ./work
+oslo make test
+oslo make verify         # fmt-check + check + test
 ```
 
 ## License
